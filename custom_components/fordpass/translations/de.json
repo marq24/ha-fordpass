@@ -340,6 +340,7 @@
             "metrics":                  {"name": "Metriken"},
             "states":                   {"name": "Status"},
             "vehicles":                 {"name": "Fahrzeuge"},
+            "etl":                      {"name": "Lade Log"},
             "soc":                      {"name": "Ladestand"},
             "evccstatus":               {"name": "EVCC Status-Code"},
             "seatbelt":                 {"name": "Sicherheitsgurte"},

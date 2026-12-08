@@ -1186,7 +1186,7 @@ class ConnectedFordPassVehicle:
                     if countdown_value == 0:
                         _LOGGER.debug(f"{self.vli}New RemoteStartCountdown value is 0 (ZERO), so RemoteStart should be INACTIVE")
                     else:
-                        _LOGGER.debug(f"{self.vli}New RemoteStartCountdown value: {int(countdown_value)} -> countdown expires at: {datetime.fromtimestamp(expire_date_value).strftime("%H:%M:%S")}")
+                        _LOGGER.debug(f"{self.vli}New RemoteStartCountdown value: {int(countdown_value)} -> countdown expires at: {datetime.fromtimestamp(expire_date_value).strftime('%H:%M:%S')}")
 
         # compare 'ignitionStatus' reading with default impl in FordPassDataHandler!
         new_ignition_state = a_dict.get("ignitionStatus", {}).get("value", INTEGRATION_INIT).upper()
@@ -1198,19 +1198,9 @@ class ConnectedFordPassVehicle:
                 if new_ignition_state != self._last_ignition_state:
                     if "OFF" == new_ignition_state:
                         _LOGGER.info(f"{self.vli}ws(): ignition state changed to 'OFF' (just as INFO)")
-                        # AFTER August 2026 - the 'req_status' should no longer be used - so this part of the code should be removed
-                        # if self._ws_debounced_full_refresh_task is not None and not self._ws_debounced_full_refresh_task.done():
-                        #     self._ws_debounced_full_refresh_task.cancel()
-                        # _LOGGER.debug(f"{self.vli}ws(): ignition state changed to 'OFF' -> triggering full data update (will be started in 30sec)")
-                        # self._ws_debounced_full_refresh_task = asyncio.create_task(self._ws_debounce_full_data_refresh())
 
                     elif "ON" == new_ignition_state:
                         _LOGGER.info(f"{self.vli}ws(): ignition state changed to 'ON' (just as INFO)")
-                        # AFTER August 2026 - the 'req_status' should no longer be used - so this part of the code should be removed
-                        # # cancel any running the full refresh task if the new state is 'ON'...
-                        # if self._ws_debounced_full_refresh_task is not None and not self._ws_debounced_full_refresh_task.done():
-                        #     _LOGGER.debug(f"{self.vli}ws(): ignition state changed to 'ON' -> canceling any running full refresh task")
-                        #     self._ws_debounced_full_refresh_task.cancel()
 
             self._last_ignition_state = new_ignition_state
 
@@ -1235,12 +1225,14 @@ class ConnectedFordPassVehicle:
                 if new_ev_connect_state != self._last_ev_connect_state:
                     _LOGGER.info(f"{self.vli}ws(): NEW ev_connect state '{new_ev_connect_state}' | LAST ev_connect state: '{self._last_ev_connect_state}'")
                     if "DISCONNECTED" == new_ev_connect_state:
-                        _LOGGER.debug(f"{self.vli}ws(): EV connect state changed to 'DISCONNECTED' -> triggering 'energy_transfer_logs' data update (will be started in 3min)")
+                        _LOGGER.debug(f"{self.vli}ws(): EV connect state changed to 'DISCONNECTED' -> triggering 'energy_transfer_logs' data update (will be started in 5min)")
                         if self._ws_debounced_energy_transfer_logs_refresh_task is not None and not self._ws_debounced_energy_transfer_logs_refresh_task.done():
                             self._ws_debounced_energy_transfer_logs_refresh_task.cancel()
-                        self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(self._ws_debounce_update_energy_transfer_logs())
+                        self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(self._ws_debounce_update_energy_transfer_logs(counter=0))
 
                     elif "CONNECTED" == new_ev_connect_state:
+                        if self._ws_debounced_energy_transfer_logs_refresh_task is not None and not self._ws_debounced_energy_transfer_logs_refresh_task.done():
+                            self._ws_debounced_energy_transfer_logs_refresh_task.cancel()
                         pass
 
             self._last_ev_connect_state = new_ev_connect_state
@@ -1640,7 +1632,7 @@ class ConnectedFordPassVehicle:
         if self._energy_transfer_logs_supported:
             if self._cached_etl_data is None or len(self._cached_etl_data) == 0:
                 _LOGGER.debug(f"{self.vli}_update_others(): request 'energy_transfer_logs' data...")
-                self._cached_etl_data = await self.req_energy_transfer_logs()
+                self._cached_etl_data = await self.req_energy_transfer_logs(num_of_entries=20)
 
             if self._cached_etl_data is not None and len(self._cached_etl_data) > 0:
                 data[ROOT_ENERGY_TRANSFER_LOGS] = self._cached_etl_data
@@ -1681,14 +1673,41 @@ class ConnectedFordPassVehicle:
 
         return False
 
+    def get_last_etl(self):
+        return self._get_last_etl(self._cached_etl_data)
+
+    def _get_last_etl(self, a_dict:dict):
+        if a_dict is not None and "energyTransferLogs" in a_dict:
+            etl_list = a_dict["energyTransferLogs"]
+            if len(etl_list) > 0:
+                return etl_list[0], etl_list[0].get("id")
+        return None, None
+
     async def update_energy_transfer_logs_int(self):
         # only update remote climate data if not present yet
         if self._energy_transfer_logs_supported:
             _LOGGER.debug(f"{self.vli}update_energy_transfer_logs_int(): request 'energy_transfer_logs' data...")
-            self._cached_etl_data = await self.req_energy_transfer_logs()
+            last_etl_entry, last_etl_id = self._get_last_etl(self._data_container[ROOT_ENERGY_TRANSFER_LOGS])
 
-            if self._cached_etl_data is not None and len(self._cached_etl_data) > 0:
-                self._data_container[ROOT_ENERGY_TRANSFER_LOGS] = self._cached_etl_data
+            new_etl_data = await self.req_energy_transfer_logs(num_of_entries=1)
+            new_etl_entry, new_etl_id = self._get_last_etl(new_etl_data)
+
+            if new_etl_entry is not None:
+                # we check, if we should/must take old data over to our new result
+                if last_etl_entry is not None:
+                    # when last_etl_entry is not None, that the 'energyTransferLogs' list ist present in the
+                    # _data_container[ROOT_ENERGY_TRANSFER_LOGS] - so it's safe to access it here directly...
+                    last_etl_list = self._data_container[ROOT_ENERGY_TRANSFER_LOGS]["energyTransferLogs"]
+                    if last_etl_id != new_etl_id:
+                        _LOGGER.debug(f"{self.vli}update_energy_transfer_logs_int(): new 'energy_transfer_logs' data available...")
+                        # will also work if the last_etl_list is shorter than 50 entries...
+                        new_etl_data["energyTransferLogs"].append(last_etl_list[:49])
+                    elif len (last_etl_list) > 1:
+                        # when the last_etl_id is the same as the new_etl_id, we will take ONLY
+                        # the old data over to the new result...
+                        new_etl_data["energyTransferLogs"].append(last_etl_list[1:])
+
+                self._cached_etl_data = new_etl_data
                 return True
 
         return False
@@ -1718,17 +1737,32 @@ class ConnectedFordPassVehicle:
             except BaseException as ex:
                 _LOGGER.warning(f"{self.vli}_ws_debounce_update_preferred_charge_times(): Error during 'preferred_charge_times' data refresh - {type(ex).__name__} - {ex}")
 
-    async def _ws_debounce_update_energy_transfer_logs(self):
+    async def _ws_debounce_update_energy_transfer_logs(self, counter:int=0):
         if self._energy_transfer_logs_supported:
             try:
-                _LOGGER.debug(f"{self.vli}_ws_debounce_update_energy_transfer_logs(): started")
-                # we will wait 3 minutes before we request the new energy_transfer_logs!
-                await asyncio.sleep(180)
+                _LOGGER.debug(f"{self.vli}_ws_debounce_update_energy_transfer_logs(): starting update in 5 minutes (counter: {counter})")
+                # we will wait 5 minutes before we request the new energy_transfer_logs!
+                await asyncio.sleep(300)
                 if self._energy_transfer_logs_supported:
+                    # extracting the current 'energy_transfer_logs' id - so that we can check if there is a new entry after the update
                     _LOGGER.debug(f"{self.vli}_ws_debounce_update_energy_transfer_logs(): starting the 'update_energy_transfer_logs_int()' update now")
+                    _, previous_etl_data_id = self.get_last_etl()
                     success = await self.update_energy_transfer_logs_int()
+
+                    new_etl_data_id = None
                     if success:
+                        new_etl_data_id = self.get_last_etl()
                         self.coordinator.async_set_updated_data(self._data_container)
+
+                    # might not be smart to automatically trigger another "try" here - since it could be that the car was
+                    # just disconnected - but there was no charging session at all!
+
+                    # # ok - if the 'energy_transfer_logs' data has not changed, we will try again in 5 minutes (max 5 times)
+                    # if new_etl_data_id is not None and new_etl_data_id == previous_etl_data_id:
+                    #     _LOGGER.debug(f"{self.vli}_ws_debounce_update_energy_transfer_logs(): no new 'energy_transfer_logs' data - will try again in 3 minutes (counter: {counter})")
+                    #     if counter < 5:
+                    #         # if there was no update of the energy_transfer_logs, we will try again in 3 minutes (max 5 times)
+                    #         self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(self._ws_debounce_update_energy_transfer_logs(counter=counter+1))
 
             except CancelledError:
                 _LOGGER.debug(f"{self.vli}_ws_debounce_update_energy_transfer_logs(): was canceled - all good")
@@ -2326,7 +2360,7 @@ class ConnectedFordPassVehicle:
             self._HAS_COM_ERROR = True
             return None
 
-    async def req_energy_transfer_logs(self):
+    async def req_energy_transfer_logs(self, num_of_entries: int = 1):
         # this function will only return a valid object if the vehicle is located at a KNOWN charging location
         global _FOUR_NULL_ONE_COUNTER
         try:
@@ -2351,7 +2385,7 @@ class ConnectedFordPassVehicle:
                 # we hard code 'maxRecords=20' here - since that's what the app is requesting AND
                 # the backend will anyhow return a max of 21 records... which is still some sort
                 # of odd - but batter 20 then nothing...
-                f"{FORD_VEHICLE_API}/electrification/experiences/v2/devices/energy-transfer-logs?maxRecords=1",
+                f"{FORD_VEHICLE_API}/electrification/experiences/v2/devices/energy-transfer-logs?maxRecords={min(num_of_entries, 20)}",
                 headers=headers_veh,
                 timeout=self.timeout
             )
