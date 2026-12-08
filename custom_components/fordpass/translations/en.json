@@ -344,6 +344,7 @@
             "metrics":                  {"name": "Metrics"},
             "states":                   {"name": "States"},
             "vehicles":                 {"name": "Vehicles"},
+            "etl":                      {"name": "EnergyTransferLog"},
             "soc":                      {"name": "State of Charge"},
             "evccstatus":               {"name": "EVCC Status Code"},
             "seatbelt":                 {"name": "Seat Belts"},

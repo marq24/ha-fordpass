@@ -1435,6 +1435,9 @@ class FordpassDataHandler:
         #     }
         # }
         log_list = FordpassDataHandler.get_energy_transfer_logs_list(data)
+        if not isinstance(log_list, list) or not log_list:
+            return None
+
         if len(log_list) > 0:
             entry = log_list[0]
             if entry is not None and "energyConsumed" in entry and isinstance(entry["energyConsumed"], Number):

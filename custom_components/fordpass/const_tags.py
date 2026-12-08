@@ -439,6 +439,13 @@ class Tag(ApiKey, Enum):
     VEHICLE_IMAGE = ApiKey(key="vehicleImage",
                       state_fn=FordpassDataHandler.get_vehicle_image_url)
 
+    ETL = ApiKey(key="etl",
+                 state_fn=lambda data, prev_state: len(FordpassDataHandler.get_energy_transfer_logs_list(data)),
+                 attrs_fn=lambda data, units: {"etl": FordpassDataHandler.get_energy_transfer_logs_list(data)},
+                 excluded_attrs=frozenset({
+                     "energyTransferLogs",
+                 }))
+
 # tags that are only available for gas/diesel/plugin-hybrid (PHEV) vehicles...
 FUEL_OR_PEV_ONLY_TAGS: Final = [
     Tag.FUEL,
@@ -1087,6 +1094,15 @@ SENSORS = [
         tag=Tag.VEHICLES,
         key=Tag.VEHICLES.key,
         icon="mdi:car-multiple",
+        entity_registry_enabled_default=False,
+        skip_existence_check=True,
+        has_entity_name=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.ETL,
+        key=Tag.ETL.key,
+        icon="mdi:list-box-outline",
         entity_registry_enabled_default=False,
         skip_existence_check=True,
         has_entity_name=True,
