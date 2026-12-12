@@ -879,6 +879,18 @@ class FordpassDataHandler:
                 dt = None
             return val, dt
 
+        def get_custom_charge_power():
+            """Return the charge power (kW) reported by the vehicle itself, if available."""
+            custom_metrics = data_metrics.get("customMetrics", {})
+            if not isinstance(custom_metrics, dict):
+                return None
+            for key, metric in custom_metrics.items():
+                if "custom:charge-power-kw" in key and isinstance(metric, dict):
+                    value = metric.get("value", MY_UNSUPPORTED)
+                    if isinstance(value, Number):
+                        return round(float(value), 2)
+            return None
+
         def should_exit_on_status(plug_must_be_connected, data_metrics, key, valid_states):
             if key not in data_metrics:
                 return False
@@ -893,12 +905,7 @@ class FordpassDataHandler:
             # An inequality check covers both cases:
             return plug_must_be_connected != is_state_in_valid_states
 
-        # 1. Parse voltage
-        volt, _ = parse_metric_int("xevBatteryChargerVoltageOutput")
-        if not isinstance(volt, Number) or volt == 0:
-            return 0 if "xevBatteryChargerVoltageOutput" in data_metrics else None
-
-        # 2. Only count power while a charging session is in progress. Outside
+        # 1. Only count power while a charging session is in progress. Outside
         #    a session the charger current keeps the stale value of the last
         #    session (#264) and the battery current carries traction and regen
         #    current while driving, which the timestamp rule below would pick
@@ -912,6 +919,17 @@ class FordpassDataHandler:
         if should_exit_on_status(plug_must_be_connected, data_metrics, "xevBatteryChargeDisplayStatus",
                 [XEVBATTERYCHARGEDISPLAY_STATE_IN_PROGRESS, XEVBATTERYCHARGEDISPLAY_STATE_PAUSED]):
             return 0
+
+        # 2. Parse voltage
+        volt, _ = parse_metric_int("xevBatteryChargerVoltageOutput")
+        if not isinstance(volt, Number) or volt == 0:
+            if "xevBatteryChargerVoltageOutput" in data_metrics:
+                return 0
+            # Some vehicles (e.g. Explorer EV / Capri on the VW MEB platform) do
+            # not report charger voltage or current at all, so the calculation
+            # below can never produce a value for them. Those vehicles report
+            # their charge power as a custom metric, so use that instead.
+            return get_custom_charge_power() if plug_must_be_connected else None
 
         # 3. Parse charger and battery current metrics
         ch_amps, ch_dt = parse_metric_int("xevBatteryChargerCurrentOutput")
@@ -931,7 +949,9 @@ class FordpassDataHandler:
         if isinstance(amps_to_use_for_calc, Number) and amps_to_use_for_calc != 0:
             return round((volt * amps_to_use_for_calc) / 1000, 2)
 
-        return None
+        # Voltage is available but no usable amperage - fall back to the charge
+        # power reported by the vehicle itself, if there is one.
+        return get_custom_charge_power() if plug_must_be_connected else None
 
     def get_elveh_charging_attrs(data, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
