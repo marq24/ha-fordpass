@@ -985,8 +985,14 @@ class FordpassDataHandler:
 
         if "xevBatteryTimeToFullCharge" in data_metrics:
             cs_update_time = dt_util.parse_datetime(data_metrics.get("xevBatteryTimeToFullCharge", {}).get("updateTime", 0))
-            cs_est_end_time = cs_update_time + timedelta(minutes=data_metrics.get("xevBatteryTimeToFullCharge", {}).get("value", 0))
-            attrs["estimatedEndTime"] = dt_util.as_local(cs_est_end_time)
+            if cs_update_time is not None:
+                cs_est_end_time = cs_update_time + timedelta(minutes=data_metrics.get("xevBatteryTimeToFullCharge", {}).get("value", 0))
+                # Do not expose an end time that has already passed. After a charging
+                # session Ford keeps returning the last value, so the attribute would
+                # otherwise suggest that the vehicle is still charging until that old
+                # timestamp (which can be days in the past).
+                if cs_est_end_time > dt_util.utcnow():
+                    attrs["estimatedEndTime"] = dt_util.as_local(cs_est_end_time)
 
         if "customMetrics" in data_metrics:
             for key in data_metrics.get("customMetrics", {}):
