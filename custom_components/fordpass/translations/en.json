@@ -284,6 +284,7 @@
             "msgdeletelast":        {"name": "Messages: Delete Last"},
             "trailerlightcheckon":  {"name": "Trailer Light Check: ON"},
             "trailerlightcheckoff": {"name": "Trailer Light Check: OFF"},
+            "propowerrefresh":      {"name": "Pro Power Onboard: Refresh"},
             "openwindows":          {"name": "Open All Windows"},
             "closewindows":         {"name": "Close All Windows"},
             "eltupdate":            {"name": "EnergyTransferLog Update"}
