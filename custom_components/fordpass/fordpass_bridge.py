@@ -2962,28 +2962,29 @@ class ConnectedFordPassVehicle:
             write_command="stopTrailerLightCheck",
         )
 
-    # ── PPO (Programmable Parameter Override) ──────────────────────────
+    # ── PPO (Pro Power Onboard) ────────────────────────────────────────
     # MARQ24 none of these commands work for me...
+    # the FordPass app sends all three as type 'updatePTTBStatusCommand' (they only differ in the properties)
     async def ppo_refresh(self):
-        """One-shot PPO refresh."""
+        """One-shot Pro Power Onboard refresh."""
         return await self.__request_and_poll_command_autonomic(
             baseurl=AUTONOMIC_BETA_URL,
-            write_command="ppoRefresh",
+            write_command="updatePTTBStatusCommand",
         )
 
     async def ppo_refresh_continuous(self, frequency: int = 3, duration: int = 10):
-        """Start continuous PPO refresh (default: every 3 min for 10 min)."""
+        """Start continuous Pro Power Onboard refresh (default: every 3 sec for 10 min)."""
         return await self.__request_and_poll_command_autonomic(
             baseurl=AUTONOMIC_BETA_URL,
-            write_command="ppoRefreshContinuous",
+            write_command="updatePTTBStatusCommand",
             properties={"frequencyAndDuration": {"frequency": frequency, "duration": duration}},
         )
 
     async def ppo_refresh_cancel(self):
-        """Cancel continuous PPO refresh."""
+        """Cancel continuous Pro Power Onboard refresh."""
         return await self.__request_and_poll_command_autonomic(
             baseurl=AUTONOMIC_BETA_URL,
-            write_command="ppoRefreshContinuousCancel",
+            write_command="updatePTTBStatusCommand",
             properties={"frequencyAndDuration": {"frequency": 0, "duration": 0}},
         )
 
