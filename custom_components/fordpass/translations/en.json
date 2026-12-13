@@ -369,6 +369,7 @@
             "lastfirmwareupdate":       {"name": "Last Firmware Update"},
             "firmwareupdatehistory":    {"name": "Firmware Update History"},
             "otareadiness":             {"name": "OTA Update Readiness"},
+            "propowermode":             {"name": "Pro Power Onboard Mode"},
 
             "batteryvoltage":           {"name": "Battery Voltage (12V)"},
             "batteryloadstatus":        {"name": "Battery Load Status (12V)"},

@@ -412,6 +412,10 @@ class Tag(ApiKey, Enum):
     # refreshes and persists them via RestoreEntity, since Ford does not expose a history list for this
     FIRMWARE_UPDATE_HISTORY = ApiKey(key="firmwareUpdateHistory")
 
+    # Pro Power Onboard (read from the 'pttb-update-status-event' custom event)
+    PRO_POWER_MODE      = ApiKey(key="proPowerMode",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "current_power_mode"))
+
 
     # Debug Sensors (Disabled by default)
     EVENTS = ApiKey(key="events",
@@ -1057,6 +1061,16 @@ SENSORS = [
         skip_existence_check=True,
         has_entity_name=True,
         entity_category=EntityCategory.DIAGNOSTIC
+    ),
+
+    # Pro Power Onboard
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_MODE,
+        key=Tag.PRO_POWER_MODE.key,
+        icon="mdi:power-plug-outline",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        has_entity_name=True,
     ),
 
     # Debug sensors (disabled by default)
