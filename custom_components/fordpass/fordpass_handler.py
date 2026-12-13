@@ -1141,10 +1141,19 @@ class FordpassDataHandler:
         return default
 
     def get_pttb_status_attrs(data, units:UnitSystem):
-        value = FordpassDataHandler.get_pttb_status_value(data, "hardware_config")
-        if value is None:
+        event = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {})
+        if len(event.get("oemData", {})) == 0:
             return None
-        return {FordpassDataHandler.to_camel("hardware_config"): value}
+        attrs = {}
+        list = ["current_power_mode", "bed_power_status", "frunk_power_status", "ab_combined_max_usage",
+                "frunk_cabin_max_usage", "hardware_config", "preserved_range_setting"]
+        for key in list:
+            value = FordpassDataHandler.get_pttb_status_value(data, key)
+            if value is not None:
+                attrs[FordpassDataHandler.to_camel(key)] = value
+        if "updateTime" in event:
+            attrs["updateTime"] = event["updateTime"]
+        return attrs
 
 
     # internal helper, which checks additional for the expireDate of the remoteStartCountdownTimer metric
