@@ -418,11 +418,11 @@ class Tag(ApiKey, Enum):
     PRO_POWER           = ApiKey(key="proPower",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "fault_status"),
                                  attrs_fn=FordpassDataHandler.get_pttb_status_attrs)
-    PRO_POWER_OUTLET_A  = ApiKey(key="proPowerOutletA",
+    PRO_POWER_BED_OUTLET_A = ApiKey(key="proPowerBedOutletA",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_a_usage_status"))
-    PRO_POWER_OUTLET_B  = ApiKey(key="proPowerOutletB",
+    PRO_POWER_BED_OUTLET_B = ApiKey(key="proPowerBedOutletB",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_b_usage_status"))
-    PRO_POWER_FRUNK_OUTLET = ApiKey(key="proPowerFrunkOutlet",
+    PRO_POWER_CABIN_FRUNK_OUTLETS = ApiKey(key="proPowerCabinFrunkOutlets",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "frunk_outlet_power_output"))
 
 
@@ -1082,8 +1082,8 @@ SENSORS = [
         has_entity_name=True,
     ),
     ExtSensorEntityDescription(
-        tag=Tag.PRO_POWER_OUTLET_A,
-        key=Tag.PRO_POWER_OUTLET_A.key,
+        tag=Tag.PRO_POWER_BED_OUTLET_A,
+        key=Tag.PRO_POWER_BED_OUTLET_A.key,
         icon="mdi:power-socket-us",
         entity_registry_enabled_default=True,
         skip_existence_check=True,
@@ -1093,8 +1093,8 @@ SENSORS = [
         has_entity_name=True,
     ),
     ExtSensorEntityDescription(
-        tag=Tag.PRO_POWER_OUTLET_B,
-        key=Tag.PRO_POWER_OUTLET_B.key,
+        tag=Tag.PRO_POWER_BED_OUTLET_B,
+        key=Tag.PRO_POWER_BED_OUTLET_B.key,
         icon="mdi:power-socket-us",
         entity_registry_enabled_default=True,
         skip_existence_check=True,
@@ -1104,8 +1104,8 @@ SENSORS = [
         has_entity_name=True,
     ),
     ExtSensorEntityDescription(
-        tag=Tag.PRO_POWER_FRUNK_OUTLET,
-        key=Tag.PRO_POWER_FRUNK_OUTLET.key,
+        tag=Tag.PRO_POWER_CABIN_FRUNK_OUTLETS,
+        key=Tag.PRO_POWER_CABIN_FRUNK_OUTLETS.key,
         icon="mdi:power-socket-us",
         entity_registry_enabled_default=True,
         skip_existence_check=True,

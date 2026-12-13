@@ -371,9 +371,9 @@
             "firmwareupdatehistory":    {"name": "Firmware Update History"},
             "otareadiness":             {"name": "OTA Update Readiness"},
             "propower":                 {"name": "Pro Power Onboard"},
-            "propoweroutleta":          {"name": "Pro Power Onboard Outlet A"},
-            "propoweroutletb":          {"name": "Pro Power Onboard Outlet B"},
-            "propowerfrunkoutlet":      {"name": "Pro Power Onboard Frunk Outlet"},
+            "propowerbedoutleta":       {"name": "Pro Power Onboard Bed Outlet A"},
+            "propowerbedoutletb":       {"name": "Pro Power Onboard Bed Outlet B"},
+            "propowercabinfrunkoutlets": {"name": "Pro Power Onboard Cabin & Frunk Outlets"},
 
             "batteryvoltage":           {"name": "Battery Voltage (12V)"},
             "batteryloadstatus":        {"name": "Battery Load Status (12V)"},
