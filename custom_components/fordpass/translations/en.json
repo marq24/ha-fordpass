@@ -285,7 +285,8 @@
             "trailerlightcheckon":  {"name": "Trailer Light Check: ON"},
             "trailerlightcheckoff": {"name": "Trailer Light Check: OFF"},
             "openwindows":          {"name": "Open All Windows"},
-            "closewindows":         {"name": "Close All Windows"}
+            "closewindows":         {"name": "Close All Windows"},
+            "eltupdate":            {"name": "EnergyTransferLog Update"}
         },
         "device_tracker":   {"tracker": {"name": "Vehicle Tracker"}},
         "image":            {"vehicleimage":  {"name":  "Vehicle Picture"}},

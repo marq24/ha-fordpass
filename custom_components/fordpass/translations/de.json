@@ -281,7 +281,8 @@
             "trailerlightcheckon":  {"name": "Trailer Light Check: EIN"},
             "trailerlightcheckoff": {"name": "Trailer Light Check: AUS"},
             "openwindows":          {"name": "Alle Fenster öffnen"},
-            "closewindows":         {"name": "Alle Fenster schließen"}
+            "closewindows":         {"name": "Alle Fenster schließen"},
+            "eltupdate":            {"name": "Lade Log aktualisieren"}
         },
         "device_tracker":   {"tracker": {"name": "Fahrzeug Tracker"}},
         "image":            {"vehicleimage":  {"name":  "Fahrzeug Abbildung"}},

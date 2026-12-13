@@ -2280,6 +2280,9 @@ class FordpassDataHandler:
 
         await vehicle.request_update(force=force_val)
 
+    async def update_etl(coordinator, vehicle):
+        await vehicle.update_energy_transfer_logs_int(update_coordinator=True)
+
     async def lock_vehicle(coordinator, vehicle):
         await vehicle.lock()
 

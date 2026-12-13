@@ -128,6 +128,7 @@ class Tag(ApiKey, Enum):
     #                                  press_fn=FordpassDataHandler.open_all_windows)
     # CLOSE_WINDOWS           = ApiKey(key="closeWindows",
     #                                  press_fn=FordpassDataHandler.close_all_windows)
+    UPDATE_ETL              = ApiKey(key="eltupdate", press_fn=FordpassDataHandler.update_etl)
 
     # LOCKS
     ##################################################
@@ -1245,6 +1246,13 @@ BUTTONS = [
     #     icon="mdi:car-door-lock",
     #     has_entity_name=True,
     # )
+    ExtButtonEntityDescription(
+        tag=Tag.UPDATE_ETL,
+        key=Tag.UPDATE_ETL.key,
+        icon="mdi:list-box-outline",
+        has_entity_name=True,
+        entity_registry_enabled_default=False,
+    )
 ]
 
 SELECTS = [

@@ -11,6 +11,7 @@ from asyncio import CancelledError
 from datetime import datetime, timezone
 from numbers import Number
 from pathlib import Path
+from enum import Enum
 from typing import Final, Iterable, Any
 from urllib.parse import urlparse, parse_qs
 
@@ -184,6 +185,10 @@ class TargetedEvent(asyncio.Event):
         self._error = error
         self.set()
 
+class CHARGE_STATE(Enum):
+    UNKNOWN = 99
+    TRUE = 1
+    FALSE = -1
 
 class CarSessionState:
     def __init__(self, veh: "ConnectedFordPassVehicle"):
@@ -197,7 +202,7 @@ class CarSessionState:
         self.remote_start_state = INTEGRATION_INIT
         self._ws_debounced_update_remote_climate_task: asyncio.Task | None = None
 
-        self.has_charged = False
+        self.has_charged = CHARGE_STATE.UNKNOWN
         #self.connected = False
         #self.baseline_id = None
 
@@ -213,42 +218,42 @@ class CarSessionState:
             f"has_charged={self.has_charged}, pending={self.pending})"
         )
 
-    def update_ignition_state(self, new_ignition_state):
+    def update_ignition_state(self, new_ignition_state_uc):
         if self.ignition_state != INTEGRATION_INIT:
-            if new_ignition_state != self.ignition_state:
-                if "OFF" == new_ignition_state:
+            if new_ignition_state_uc != self.ignition_state:
+                if "OFF" == new_ignition_state_uc:
                     _LOGGER.info(f"{self.vli}update_ignition_state(): ignition state changed to 'OFF' (just as INFO)")
 
-                elif "ON" == new_ignition_state:
+                elif "ON" == new_ignition_state_uc:
                     self.check_if_etl_update_needed()
                     _LOGGER.info(f"{self.vli}update_ignition_state(): ignition state changed to 'ON' (just as INFO)")
 
-        self.ignition_state = new_ignition_state
+        self.ignition_state = new_ignition_state_uc
 
-    def update_charging_state(self, new_charging_state):
+    def update_charging_state(self, new_charging_state_uc):
         if self.ev_charging_state != INTEGRATION_INIT:
-            if new_charging_state != self.ev_charging_state:
-                if "IN_PROGRESS" == new_charging_state:
+            if new_charging_state_uc != self.ev_charging_state:
+                if "IN_PROGRESS" == new_charging_state_uc:
                     _LOGGER.info(f"{self.vli}update_charging_state(): EV charging state changed to 'IN_PROGRESS' (just as INFO)")
                 else:
-                    _LOGGER.info(f"{self.vli}update_charging_state(): EV charging state changed to '{new_charging_state}' (just as INFO)")
+                    _LOGGER.info(f"{self.vli}update_charging_state(): EV charging state changed to '{new_charging_state_uc}' (just as INFO)")
 
-        if "IN_PROGRESS" == new_charging_state:
-            self.has_charged = True
-        self.ev_charging_state = new_charging_state
+        if "IN_PROGRESS" == new_charging_state_uc:
+            self.has_charged = CHARGE_STATE.TRUE
+        self.ev_charging_state = new_charging_state_uc
 
-    def update_ev_connect_state(self, new_ev_connect_state):
+    def update_ev_connect_state(self, new_ev_connect_state_uc):
         if self.ev_connect_state != INTEGRATION_INIT:
-            if new_ev_connect_state != self.ev_connect_state:
-                _LOGGER.debug(f"{self.vli}update_ev_connect_state(): NEW ev_connect state '{new_ev_connect_state}' | LAST ev_connect state: '{self.ev_connect_state}'")
-                if "DISCONNECTED" == new_ev_connect_state:
+            if new_ev_connect_state_uc != self.ev_connect_state:
+                _LOGGER.debug(f"{self.vli}update_ev_connect_state(): NEW ev_connect state '{new_ev_connect_state_uc}' | LAST ev_connect state: '{self.ev_connect_state}'")
+                if "DISCONNECTED" == new_ev_connect_state_uc:
                     self.check_if_etl_update_needed()
                     _LOGGER.info(f"{self.vli}update_ev_connect_state(): EV connect state changed to 'DISCONNECTED' -> triggering 'energy_transfer_logs' data update (will be started in 5min)")
 
-                elif "CONNECTED" == new_ev_connect_state:
+                elif "CONNECTED" == new_ev_connect_state_uc:
                     _LOGGER.info(f"{self.vli}update_ev_connect_state(): EV connect state changed to 'CONNECTED'")
 
-        self.ev_connect_state = new_ev_connect_state
+        self.ev_connect_state = new_ev_connect_state_uc
 
     def update_remote_start_state(self, new_remote_start_state):
         if self.remote_start_state != INTEGRATION_INIT:
@@ -260,21 +265,24 @@ class CarSessionState:
                     self._ws_debounced_update_remote_climate_task = asyncio.create_task(self.vehicle._ws_debounced_update_remote_climate())
         self.remote_start_state = new_remote_start_state
 
-    def update_etl(self):
+    def update_etl(self, charging_state_was_unknown: bool):
         if self._ws_debounced_energy_transfer_logs_refresh_task is not None and not self._ws_debounced_energy_transfer_logs_refresh_task.done():
             _LOGGER.debug(f"{self.vli}update_etl(): _ws_debounced_energy_transfer_logs_refresh_task is already running - skipping new update")
             return
         self.pending = True
-        self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(self.vehicle._ws_debounce_update_energy_transfer_logs())
+        if charging_state_was_unknown:
+            _LOGGER.info(f"{self.vli}update_etl(): the 'has_charged' is UNKNOWN - triggering 'energy_transfer_logs' data update just to be sure (but with limited retries)")
+        self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(
+            self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown))
 
     def update_etl_success(self):
         self.pending = False
 
     def check_if_etl_update_needed(self):
         if not self.pending:
-            if self.has_charged:
-                self.update_etl()
-            self.has_charged = False
+            if self.has_charged in [CHARGE_STATE.UNKNOWN, CHARGE_STATE.TRUE]:
+                self.update_etl(self.has_charged == CHARGE_STATE.UNKNOWN)
+            self.has_charged = CHARGE_STATE.FALSE
 
 
 class ConnectedFordPassVehicle:
@@ -1272,16 +1280,16 @@ class ConnectedFordPassVehicle:
                         _LOGGER.debug(f"{self.vli}New RemoteStartCountdown value: {int(countdown_value)} -> countdown expires at: {datetime.fromtimestamp(expire_date_value).strftime('%H:%M:%S')}")
 
         # compare 'ignitionStatus' reading with default impl in FordPassDataHandler!
-        new_ignition_state = a_dict.get("ignitionStatus", {}).get("value", INTEGRATION_INIT).upper()
-        new_ev_connect_state = a_dict.get("xevPlugChargerStatus", {}).get("value", INTEGRATION_INIT).upper()
-        new_charging_state = a_dict.get("xevBatteryChargeDisplay", {}).get("value", INTEGRATION_INIT).upper()
+        new_ignition_state_uc = a_dict.get("ignitionStatus", {}).get("value", INTEGRATION_INIT).upper()
+        new_ev_connect_state_uc = a_dict.get("xevPlugChargerStatus", {}).get("value", INTEGRATION_INIT).upper()
+        new_charging_state_uc = a_dict.get("xevBatteryChargeDisplay", {}).get("value", INTEGRATION_INIT).upper()
 
-        if new_ignition_state is not None and new_ignition_state != INTEGRATION_INIT:
-            self._car_session_state.update_ignition_state(new_ignition_state)
-        if new_charging_state is not None and new_charging_state != INTEGRATION_INIT:
-            self._car_session_state.update_charging_state(new_charging_state)
-        if new_ev_connect_state is not None and new_ev_connect_state != INTEGRATION_INIT:
-            self._car_session_state.update_ev_connect_state(new_ev_connect_state)
+        if new_ignition_state_uc is not None and new_ignition_state_uc != INTEGRATION_INIT:
+            self._car_session_state.update_ignition_state(new_ignition_state_uc)
+        if new_charging_state_uc is not None and new_charging_state_uc != INTEGRATION_INIT:
+            self._car_session_state.update_charging_state(new_charging_state_uc)
+        if new_ev_connect_state_uc is not None and new_ev_connect_state_uc != INTEGRATION_INIT:
+            self._car_session_state.update_ev_connect_state(new_ev_connect_state_uc)
 
         new_remote_start_countdown = a_dict.get("remoteStartCountdownTimer", {}).get("value", -1)
         # when a remote start was triggered externally - the integration should update the
@@ -1736,7 +1744,7 @@ class ConnectedFordPassVehicle:
                 return etl_list[0].get("id")
         return None
 
-    async def update_energy_transfer_logs_int(self):
+    async def update_energy_transfer_logs_int(self, update_coordinator:bool=False):
         if not self._energy_transfer_logs_supported:
             return False
 
@@ -1771,6 +1779,10 @@ class ConnectedFordPassVehicle:
         new_etl_data["energyTransferLogs"] = merged_entries
         self._cached_etl_data = new_etl_data
         self._data_container[ROOT_ENERGY_TRANSFER_LOGS] = new_etl_data
+
+        if update_coordinator and self.coordinator is not None:
+            self.coordinator.async_set_updated_data(self._data_container)
+
         return True
 
     async def _ws_debounce_update_preferred_charge_times(self):
@@ -1799,14 +1811,19 @@ class ConnectedFordPassVehicle:
                 _LOGGER.warning(f"{self.vli}_ws_debounce_update_preferred_charge_times(): Error during 'preferred_charge_times' data refresh - {type(ex).__name__} - {ex}")
 
 
-    async def _ws_debounce_update_energy_transfer_logs(self):
+    async def _ws_debounced_update_energy_transfer_logs(self, limited_retries:bool=False):
         if not self._energy_transfer_logs_supported:
             return
         try:
             _LOGGER.debug(f"{self.vli}ETL: starting update in 3 minutes")
             previous_etl_id = self.get_last_etl()
-            # first: wait 3 minutes, second & third: wait 5 minutes, rest every 10 minutes
-            for attempt, delay in enumerate([180, 300, 300] + [600] * 7, start=1):
+
+            # when we at not 100% sure, if the vehicle was previously in charge state,
+            # then we do only 3 attempts to get updated data from the transfer log...
+            additional_retries = 0 if limited_retries else 7
+
+            # first: wait 3 minutes, second: wait 5 min, third: wait 7.5 min, rest every 10 min
+            for attempt, delay in enumerate([180, 300, 450] + [600] * additional_retries, start=1):
                 await asyncio.sleep(delay)
 
                 if not self._car_session_state.pending:
