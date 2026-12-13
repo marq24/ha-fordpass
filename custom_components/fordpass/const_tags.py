@@ -415,6 +415,12 @@ class Tag(ApiKey, Enum):
     # Pro Power Onboard (read from the 'pttb-update-status-event' custom event)
     PRO_POWER_MODE      = ApiKey(key="proPowerMode",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "current_power_mode"))
+    PRO_POWER_OUTLET_A  = ApiKey(key="proPowerOutletA",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_a_usage_status"))
+    PRO_POWER_OUTLET_B  = ApiKey(key="proPowerOutletB",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_b_usage_status"))
+    PRO_POWER_FRUNK_OUTLET = ApiKey(key="proPowerFrunkOutlet",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "frunk_outlet_power_output"))
 
 
     # Debug Sensors (Disabled by default)
@@ -1070,6 +1076,39 @@ SENSORS = [
         icon="mdi:power-plug-outline",
         entity_registry_enabled_default=True,
         skip_existence_check=True,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_OUTLET_A,
+        key=Tag.PRO_POWER_OUTLET_A.key,
+        icon="mdi:power-socket-us",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_OUTLET_B,
+        key=Tag.PRO_POWER_OUTLET_B.key,
+        icon="mdi:power-socket-us",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_FRUNK_OUTLET,
+        key=Tag.PRO_POWER_FRUNK_OUTLET.key,
+        icon="mdi:power-socket-us",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
         has_entity_name=True,
     ),
 
