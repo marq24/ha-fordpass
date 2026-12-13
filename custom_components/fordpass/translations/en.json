@@ -373,6 +373,11 @@
             "propoweroutleta":          {"name": "Pro Power Onboard Outlet A"},
             "propoweroutletb":          {"name": "Pro Power Onboard Outlet B"},
             "propowerfrunkoutlet":      {"name": "Pro Power Onboard Frunk Outlet"},
+            "propowerfault":            {"name": "Pro Power Onboard Fault"},
+            "propowerabmax":            {"name": "Pro Power Onboard Outlets A+B Max"},
+            "propowerfrunkmax":         {"name": "Pro Power Onboard Frunk Max"},
+            "propowerbedpower":         {"name": "Pro Power Onboard Bed Power"},
+            "propowerfrunkpower":       {"name": "Pro Power Onboard Frunk Power"},
 
             "batteryvoltage":           {"name": "Battery Voltage (12V)"},
             "batteryloadstatus":        {"name": "Battery Load Status (12V)"},

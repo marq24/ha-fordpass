@@ -1140,6 +1140,12 @@ class FordpassDataHandler:
                 return entry[kind]
         return default
 
+    def get_pttb_status_attrs(data, units:UnitSystem):
+        value = FordpassDataHandler.get_pttb_status_value(data, "hardware_config")
+        if value is None:
+            return None
+        return {FordpassDataHandler.to_camel("hardware_config"): value}
+
 
     # internal helper, which checks additional for the expireDate of the remoteStartCountdownTimer metric
     # that the code set internally when processing websocket messages...

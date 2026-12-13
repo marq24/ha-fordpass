@@ -414,13 +414,24 @@ class Tag(ApiKey, Enum):
 
     # Pro Power Onboard (read from the 'pttb-update-status-event' custom event)
     PRO_POWER_MODE      = ApiKey(key="proPowerMode",
-                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "current_power_mode"))
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "current_power_mode"),
+                                 attrs_fn=FordpassDataHandler.get_pttb_status_attrs)
     PRO_POWER_OUTLET_A  = ApiKey(key="proPowerOutletA",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_a_usage_status"))
     PRO_POWER_OUTLET_B  = ApiKey(key="proPowerOutletB",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_b_usage_status"))
     PRO_POWER_FRUNK_OUTLET = ApiKey(key="proPowerFrunkOutlet",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "frunk_outlet_power_output"))
+    PRO_POWER_FAULT     = ApiKey(key="proPowerFault",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "fault_status"))
+    PRO_POWER_AB_MAX    = ApiKey(key="proPowerAbMax",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "ab_combined_max_usage"))
+    PRO_POWER_FRUNK_MAX = ApiKey(key="proPowerFrunkMax",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "frunk_cabin_max_usage"))
+    PRO_POWER_BED_POWER = ApiKey(key="proPowerBedPower",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "bed_power_status"))
+    PRO_POWER_FRUNK_POWER = ApiKey(key="proPowerFrunkPower",
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "frunk_power_status"))
 
 
     # Debug Sensors (Disabled by default)
@@ -1109,6 +1120,49 @@ SENSORS = [
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPower.WATT,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_FAULT,
+        key=Tag.PRO_POWER_FAULT.key,
+        icon="mdi:alert-circle-outline",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_AB_MAX,
+        key=Tag.PRO_POWER_AB_MAX.key,
+        icon="mdi:gauge",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_FRUNK_MAX,
+        key=Tag.PRO_POWER_FRUNK_MAX.key,
+        icon="mdi:gauge",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_BED_POWER,
+        key=Tag.PRO_POWER_BED_POWER.key,
+        icon="mdi:power",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
+        has_entity_name=True,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PRO_POWER_FRUNK_POWER,
+        key=Tag.PRO_POWER_FRUNK_POWER.key,
+        icon="mdi:power",
+        entity_registry_enabled_default=True,
+        skip_existence_check=True,
         has_entity_name=True,
     ),
 
