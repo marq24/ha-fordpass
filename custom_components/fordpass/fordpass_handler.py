@@ -729,36 +729,36 @@ class FordpassDataHandler:
         departure_schedules_setting_obj = data_metrics.get("configurations", {}).get("xevDepartureSchedulesSetting", {}).get("value", {})
         if departure_schedules_setting_obj.get("departureScheduleFeatureStatus", "OFF").upper() == "ON":
             xev_departure_locations = departure_schedules_setting_obj.get("departureLocations", {})
-        if len(xev_departure_locations) > 0:
-            attrs["nextScheduledDepartureTime"] = MY_UNDEFINED
+            if len(xev_departure_locations) > 0:
+                attrs["nextScheduledDepartureTime"] = MY_UNDEFINED
 
-            # we are either in the situation, that the backend provides a xev_next_departure_time_schedule_id
-            # and a optional xev_next_departure_time_location_id
-            if xev_next_departure_time_schedule_id is not None: #and xev_next_departure_time_location_id is not None:
-                # IF there is a 'schedule_id' defined, then we set the attribute, in order to make the processing
-                # of this data a bit easier - since you must not check for existence of both id's all the time
-                for a_depart_location in xev_departure_locations:
-                    if "departureSchedules" in a_depart_location and (
-                            len(xev_departure_locations) == 1 or
-                            a_depart_location.get("locationId", None) == xev_next_departure_time_location_id
-                    ):
+                # we are either in the situation, that the backend provides a xev_next_departure_time_schedule_id
+                # and a optional xev_next_departure_time_location_id
+                if xev_next_departure_time_schedule_id is not None: #and xev_next_departure_time_location_id is not None:
+                    # IF there is a 'schedule_id' defined, then we set the attribute, in order to make the processing
+                    # of this data a bit easier - since you must not check for existence of both id's all the time
+                    for a_depart_location in xev_departure_locations:
+                        if "departureSchedules" in a_depart_location and (
+                                len(xev_departure_locations) == 1 or
+                                a_depart_location.get("locationId", None) == xev_next_departure_time_location_id
+                        ):
+                            for a_schedule in a_depart_location["departureSchedules"]:
+                                if str(a_schedule.get("scheduleId", None)) == str(xev_next_departure_time_schedule_id):
+                                    next_departure_datetime = FordpassDataHandler._get_next_departure_time_for_schedule(a_schedule)
+                                    if next_departure_datetime is not None:
+                                        if isinstance(next_departure_datetime, datetime):
+                                            attrs["nextScheduledDepartureTime"] = next_departure_datetime
+                                        break
+                else:
+                    # or we simply fetch the NEXT enabled one...
+                    departures = []
+                    for a_depart_location in xev_departure_locations:
                         for a_schedule in a_depart_location["departureSchedules"]:
-                            if str(a_schedule.get("scheduleId", None)) == str(xev_next_departure_time_schedule_id):
-                                next_departure_datetime = FordpassDataHandler._get_next_departure_time_for_schedule(a_schedule)
-                                if next_departure_datetime is not None:
-                                    if isinstance(next_departure_datetime, datetime):
-                                        attrs["nextScheduledDepartureTime"] = next_departure_datetime
-                                    break
-            else:
-                # or we simply fetch the NEXT enabled one...
-                departures = []
-                for a_depart_location in xev_departure_locations:
-                    for a_schedule in a_depart_location["departureSchedules"]:
-                        next_departure_datetime = FordpassDataHandler._get_next_departure_time_for_schedule(a_schedule)
-                        if next_departure_datetime is not None and isinstance(next_departure_datetime, datetime):
-                            departures.append(next_departure_datetime)
+                            next_departure_datetime = FordpassDataHandler._get_next_departure_time_for_schedule(a_schedule)
+                            if next_departure_datetime is not None and isinstance(next_departure_datetime, datetime):
+                                departures.append(next_departure_datetime)
 
-                attrs["nextScheduledDepartureTime"] = min(departures, default=MY_UNDEFINED) if len(departures) > 0 else MY_UNDEFINED
+                    attrs["nextScheduledDepartureTime"] = min(departures, default=MY_UNDEFINED) if len(departures) > 0 else MY_UNDEFINED
 
         data_events = FordpassDataHandler.get_events(data)
         if "customEvents" in data_events:
