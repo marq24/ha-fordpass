@@ -23,7 +23,7 @@ from . import FordPassEntity, FordPassDataUpdateCoordinator, ROOT_METRICS
 from .const import DOMAIN
 from .const_shared import COORDINATOR_KEY
 from .const_tags import SENSORS, ExtSensorEntityDescription, Tag
-from .fordpass_handler import FordpassDataHandler, MY_UNSUPPORTED
+from .fordpass_handler import FordpassDataHandler, MY_UNSUPPORTED, MY_UNDEFINED
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,26 +47,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
 
         if a_entity_description.tag == Tag.FIRMWARE_UPDATE_HISTORY:
             # a special sensor implementation created by TheHangMan97
-            sensor = FordPassFirmwareUpdateHistorySensor(coordinator, a_entity_description)
+            sensors.append(FordPassFirmwareUpdateHistorySensor(coordinator, a_entity_description))
         else:
             sensor = FordPassSensor(coordinator, a_entity_description)
-            # # we want to restore the last known 'id' of the energyTransferLogs
-            # if a_entity_description.tag == Tag.LAST_ENERGY_TRANSFER_LOG_ENTRY:
-            #     #restored_value = storage.last_states.get(sensor.entity_id, None)
-            #     restored_entity = storage.entities.get(sensor.entity_id, None)
-            #     if restored_entity is not None:
-            #         restored_extra_data = await restored_entity.async_get_last_extra_data()
-            #         if restored_extra_data is not None and "id" in restored_extra_data and restored_extra_data["id"] is not None:
-            #             coordinator._last_ENERGY_TRANSFER_LOG_ENTRY_ID = restored_extra_data["id"]
-            #
-            #     # if restored_value is not None or restored_value != UNSUPPORTED:
-            #     #     coordinator._last_ENERGY_TRANSFER_LOG_ENTRY_ID = restored_value
-            #     #     _LOGGER.debug(f"{a_entity_description.tag} -> RESTORED value {restored_value}")
-            #     # else:
-            #     #     coordinator._last_ENERGY_TRANSFER_LOG_ENTRY_ID = None
-            #     #     _LOGGER.debug(f"{a_entity_description.tag} no VALUE to RESTORE {restored_value}")
 
-        if a_entity_description.state_class == SensorStateClass.TOTAL_INCREASING:
             # make sure that the entity_id will have the correct domain!
             # in 'some' cases the domain was 'fordpass.' instead of the expected 'sensor.'
             entity_id = f"{the_platform}.{sensor.entity_id.split('.')[1]}".lower()
@@ -79,32 +63,41 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
             else:
                 restored_state = None
 
+            has_valid__restored_value = False
             if restored_state is not None and isinstance(restored_state, StoredState) and restored_state.state is not None and restored_state.state.state is not None:
                 try:
                     # the restored value MUST be number (since we use the 'total_increasing' state_class
                     a_val = restored_state.state.state
-                    if (isinstance(a_val, str) and a_val.lower() not in ["unknown", "unavailable", "unsupported", "none"]) or isinstance(a_val, Number):
-                        sensor._previous_state = float(a_val)
-                        _LOGGER.debug(f"{coordinator.vli}SENSOR restored prev value for key '{a_entity_description.tag.key}': {a_val}")
-                    else:
-                        _LOGGER.debug(f"{coordinator.vli}SENSOR ignoring prev value for key {a_entity_description.tag.key}: since it's not a number {type(a_val).__name__} '{a_val}'")
-                        sensor._previous_state = None
+                    has_valid__restored_value = a_val not in (MY_UNSUPPORTED, MY_UNDEFINED)
+                    if a_entity_description.state_class == SensorStateClass.TOTAL_INCREASING:
+                        if ((isinstance(a_val, str) and a_val.lower() not in ["unknown", "unavailable", "unsupported", "none"]) or isinstance(a_val, Number)):
+                            sensor._previous_state = float(a_val)
+                            _LOGGER.debug(f"{coordinator.vli}SENSOR restored previous value for key '{a_entity_description.tag.key}': {a_val}")
+                        else:
+                            _LOGGER.debug(f"{coordinator.vli}SENSOR ignoring previous value for key {a_entity_description.tag.key}: since it's not a number {type(a_val).__name__} '{a_val}'")
+                            sensor._previous_state = None
+                    elif has_valid__restored_value:
+                        _LOGGER.debug(f"{coordinator.vli}SENSOR found a previous value for key '{a_entity_description.tag.key}': {a_val}")
 
                 except BaseException as exc:
-                    _LOGGER.debug(f"{coordinator.vli}SENSOR ignoring prev value for key {a_entity_description.tag.key}: caused {type(exc).__name__} value is: {type(restored_state.state).__name__} {restored_state.state} - {exc}")
+                    _LOGGER.debug(f"{coordinator.vli}SENSOR ignoring previous value for key {a_entity_description.tag.key}: caused {type(exc).__name__} value is: {type(restored_state.state).__name__} {restored_state.state} - {exc}")
                     sensor._previous_state = None
 
-        if coordinator._skip_DATA_EXIST_CHECK or a_entity_description.skip_existence_check or not check_data_availability:
-            sensors.append(sensor)
-        else:
-            # calling the state reading function to check if the sensor should be added (if there is any data)
-            value = a_entity_description.tag.state_fn(coordinator.data, None)
-            if value is not None and ((isinstance(value, (str, Number)) and str(value) != MY_UNSUPPORTED) or
-                                      (isinstance(value, (dict, list)) and len(value) != 0) or
-                                      (isinstance(value, datetime) and value) ):
+            if (coordinator._skip_DATA_EXIST_CHECK or
+                    a_entity_description.skip_existence_check or
+                    not check_data_availability or
+                    has_valid__restored_value
+            ):
                 sensors.append(sensor)
             else:
-                _LOGGER.debug(f"{coordinator.vli}SENSOR '{a_entity_description.tag}' skipping cause no data available: type: {type(value).__name__} - value:'{value}'")
+                # calling the state reading function to check if the sensor should be added (if there is any data)
+                value = a_entity_description.tag.state_fn(coordinator.data, None)
+                if value is not None and ((isinstance(value, (str, Number)) and str(value) != MY_UNSUPPORTED) or
+                                          (isinstance(value, (dict, list)) and len(value) != 0) or
+                                          (isinstance(value, datetime) and value) ):
+                    sensors.append(sensor)
+                else:
+                    _LOGGER.debug(f"{coordinator.vli}SENSOR '{a_entity_description.tag}' skipping cause no data available: type: {type(value).__name__} - value:'{value}'")
 
     async_add_entities(sensors, True)
 
