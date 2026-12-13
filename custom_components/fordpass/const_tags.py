@@ -417,7 +417,8 @@ class Tag(ApiKey, Enum):
     # Pro Power Onboard (read from the 'pttb-update-status-event' custom event)
     PRO_POWER           = ApiKey(key="proPower",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "fault_status"),
-                                 attrs_fn=FordpassDataHandler.get_pttb_status_attrs)
+                                 attrs_fn=FordpassDataHandler.get_pttb_status_attrs,
+                                 excluded_attrs=frozenset({"updateTime"}))
     PRO_POWER_BED_OUTLET_A = ApiKey(key="proPowerBedOutletA",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_a_usage_status"))
     PRO_POWER_BED_OUTLET_B = ApiKey(key="proPowerBedOutletB",
