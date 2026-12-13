@@ -768,7 +768,7 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                      Tag.EXTEND_REMOTE_START,
                      Tag.GUARD_MODE,
                      Tag.ZONE_LIGHTING,
-                     Tag.PRO_POWER, Tag.PRO_POWER_OUTLET_A, Tag.PRO_POWER_OUTLET_B, Tag.PRO_POWER_FRUNK_OUTLET,
+                     Tag.PRO_POWER, Tag.PRO_POWER_OUTLET_A, Tag.PRO_POWER_OUTLET_B, Tag.PRO_POWER_FRUNK_OUTLET, Tag.PRO_POWER_REFRESH,
                      Tag.ALARM,
                      Tag.DOOR_LOCK,
                      Tag.DOOR_UNLOCK,
@@ -790,7 +790,7 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                 support_ATTR_NAME = f"_supports_TRAILER_LIGHT_CHECK"
             elif a_tag in [Tag.DEPARTURE_TIMES, Tag.DEPARTURE_SCHEDULES]:
                 support_ATTR_NAME = f"_supports_DEPARTURE_TIMES"
-            elif a_tag in [Tag.PRO_POWER, Tag.PRO_POWER_OUTLET_A, Tag.PRO_POWER_OUTLET_B, Tag.PRO_POWER_FRUNK_OUTLET]:
+            elif a_tag in [Tag.PRO_POWER, Tag.PRO_POWER_OUTLET_A, Tag.PRO_POWER_OUTLET_B, Tag.PRO_POWER_FRUNK_OUTLET, Tag.PRO_POWER_REFRESH]:
                 support_ATTR_NAME = f"_supports_PRO_POWER"
             else:
                 support_ATTR_NAME = f"_supports_{a_tag.name}"

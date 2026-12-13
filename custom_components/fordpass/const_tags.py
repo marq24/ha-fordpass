@@ -124,6 +124,8 @@ class Tag(ApiKey, Enum):
                                      press_fn=FordpassDataHandler.trailer_light_check_enable)
     TRAILER_LIGHT_CHECK_OFF = ApiKey(key="trailerLightCheckOff",
                                      press_fn=FordpassDataHandler.trailer_light_check_disable)
+    PRO_POWER_REFRESH       = ApiKey(key="proPowerRefresh",
+                                     press_fn=FordpassDataHandler.pro_power_refresh)
     # OPEN_WINDOWS            = ApiKey(key="openWindows",
     #                                  press_fn=FordpassDataHandler.open_all_windows)
     # CLOSE_WINDOWS           = ApiKey(key="closeWindows",
@@ -1287,6 +1289,12 @@ BUTTONS = [
         key=Tag.TRAILER_LIGHT_CHECK_OFF.key,
         icon="mdi:truck-trailer",
         has_entity_name=True
+    ),
+    ExtButtonEntityDescription(
+        tag=Tag.PRO_POWER_REFRESH,
+        key=Tag.PRO_POWER_REFRESH.key,
+        icon="mdi:power-plug-outline",
+        has_entity_name=True,
     ),
     # ExtButtonEntityDescription(
     #     tag=Tag.OPEN_WINDOWS,

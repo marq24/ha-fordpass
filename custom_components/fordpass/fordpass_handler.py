@@ -2388,3 +2388,6 @@ class FordpassDataHandler:
 
     async def trailer_light_check_disable(coordinator, vehicle):
         await vehicle.trailer_light_check_disable()
+
+    async def pro_power_refresh(coordinator, vehicle):
+        await vehicle.ppo_refresh_continuous()
