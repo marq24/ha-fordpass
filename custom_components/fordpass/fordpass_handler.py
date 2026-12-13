@@ -697,31 +697,32 @@ class FordpassDataHandler:
         xev_next_departure_time_location_id = None
 
         if "customMetrics" in data_metrics:
-            for key in data_metrics.get("customMetrics", {}):
-                if "accumulated-vehicle-speed-cruising-coaching-score" in key:
-                    attrs["tripSpeedScore"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+            for a_key, a_metric in data_metrics.get("customMetrics", {}).items():
+                if isinstance(a_metric, dict):
+                    if "accumulated-vehicle-speed-cruising-coaching-score" in a_key:
+                        attrs["tripSpeedScore"] = a_metric.get("value")
 
-                if "accumulated-deceleration-coaching-score" in key:
-                    attrs["tripDecelerationScore"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "accumulated-deceleration-coaching-score" in a_key:
+                        attrs["tripDecelerationScore"] = a_metric.get("value")
 
-                if "accumulated-acceleration-coaching-score" in key:
-                    attrs["tripAccelerationScore"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "accumulated-acceleration-coaching-score" in a_key:
+                        attrs["tripAccelerationScore"] = a_metric.get("value")
 
-                if "custom:vehicle-electrical-efficiency" in key:
-                    # Still don't know what this value is, but if I add it and get more data it could help to figure it out
-                    attrs["tripElectricalEfficiency"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:vehicle-electrical-efficiency" in a_key:
+                        # Still don't know what this value is, but if I add it and get more data it could help to figure it out
+                        attrs["tripElectricalEfficiency"] = a_metric.get("value")
 
-                if "custom:xevRemoteDataResponseStatus" in key:
-                    attrs["remoteDataResponseStatus"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:xevRemoteDataResponseStatus" in a_key:
+                        attrs["remoteDataResponseStatus"] = a_metric.get("value")
 
-                if ":custom:xev-" in key:
-                    if "next-departure-time-schedule-id" in key:
-                        xev_next_departure_time_schedule_id = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
-                    elif "next-departure-time-location-id" in key:
-                        xev_next_departure_time_location_id = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
-                    else:
-                        entryName = FordpassDataHandler.to_camel(key.split(":custom:xev-")[1])
-                        attrs[entryName] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if ":custom:xev-" in a_key:
+                        if "next-departure-time-schedule-id" in a_key:
+                            xev_next_departure_time_schedule_id = a_metric.get("value")
+                        elif "next-departure-time-location-id" in a_key:
+                            xev_next_departure_time_location_id = a_metric.get("value")
+                        else:
+                            entryName = FordpassDataHandler.to_camel(a_key.split(":custom:xev-")[1])
+                            attrs[entryName] = a_metric.get("value")
 
         # handling of possible existing DepartureSchedulesSetting... [find the next departure time for the vehicle]
         # either by the 'xev_next_departure_time_schedule_id' and 'xev_next_departure_time_location_id'
@@ -866,19 +867,6 @@ class FordpassDataHandler:
                 return await vehicle.pause_charge()
 
     def _get_eleveh_charging_power_from_metrics(data_metrics, plug_must_be_connected:bool):
-        def parse_metric_int(key):
-            """Extracts (float_value, datetime) or (0.0, None) if missing/invalid."""
-            if key not in data_metrics:
-                return 0.0, None
-
-            a_data_obj = data_metrics[key]
-            val = float(a_data_obj.get("value", 0))
-            try:
-                dt = datetime.fromisoformat(a_data_obj.get("updateTime", "1970-01-01T00:00:00Z"))
-            except BaseException:
-                dt = None
-            return val, dt
-
         def should_exit_on_status(plug_must_be_connected, data_metrics, key, valid_states):
             if key not in data_metrics:
                 return False
@@ -893,44 +881,68 @@ class FordpassDataHandler:
             # An inequality check covers both cases:
             return plug_must_be_connected != is_state_in_valid_states
 
-        # 1. Parse voltage
-        volt, _ = parse_metric_int("xevBatteryChargerVoltageOutput")
-        if not isinstance(volt, Number) or volt == 0:
-            return 0 if "xevBatteryChargerVoltageOutput" in data_metrics else None
-
-        # 2. Only count power while a charging session is in progress. Outside
+        # 1. Only count power while a charging session is in progress. Outside
         #    a session the charger current keeps the stale value of the last
         #    session (#264) and the battery current carries traction and regen
         #    current while driving, which the timestamp rule below would pick
         #    up as charging (#291).
         # Check Plug Status
         if should_exit_on_status(plug_must_be_connected, data_metrics, "xevPlugChargerStatus",
-                [XEVPLUGCHARGER_STATE_CONNECTED, XEVPLUGCHARGER_STATE_CHARGING, XEVPLUGCHARGER_STATE_CHARGINGAC]):
+                                 [XEVPLUGCHARGER_STATE_CONNECTED, XEVPLUGCHARGER_STATE_CHARGING, XEVPLUGCHARGER_STATE_CHARGINGAC]):
             return 0
 
         # Check Battery Charge Display Status
         if should_exit_on_status(plug_must_be_connected, data_metrics, "xevBatteryChargeDisplayStatus",
-                [XEVBATTERYCHARGEDISPLAY_STATE_IN_PROGRESS, XEVBATTERYCHARGEDISPLAY_STATE_PAUSED]):
+                                 [XEVBATTERYCHARGEDISPLAY_STATE_IN_PROGRESS, XEVBATTERYCHARGEDISPLAY_STATE_PAUSED]):
             return 0
 
-        # 3. Parse charger and battery current metrics
-        ch_amps, ch_dt = parse_metric_int("xevBatteryChargerCurrentOutput")
-        batt_amps, batt_dt = parse_metric_int("xevBatteryIoCurrent")
+        # 2. Parse voltage (if available)...
+        if "xevBatteryChargerVoltageOutput" in data_metrics:
+            def parse_metric_int(key):
+                """Extracts (float_value, datetime) or (0.0, None) if missing/invalid."""
+                if key not in data_metrics:
+                    return 0.0, None
 
-        # 4. Determine amperage based on the newer timestamps
-        if ch_dt and batt_dt:
-            amps_to_use_for_calc = ch_amps if ch_dt > batt_dt else abs(batt_amps)
-        elif ch_dt:
-            amps_to_use_for_calc = ch_amps
-        elif batt_dt:
-            amps_to_use_for_calc = abs(batt_amps)
+                a_data_obj = data_metrics[key]
+                val = float(a_data_obj.get("value", 0))
+                try:
+                    dt = datetime.fromisoformat(a_data_obj.get("updateTime", "1970-01-01T00:00:00Z"))
+                except BaseException:
+                    dt = None
+                return val, dt
+
+            volt, _ = parse_metric_int("xevBatteryChargerVoltageOutput")
+            if not isinstance(volt, Number) or volt == 0:
+                return 0
+
+            # 3. Parse charger and battery current metrics
+            ch_amps, ch_dt = parse_metric_int("xevBatteryChargerCurrentOutput")
+            batt_amps, batt_dt = parse_metric_int("xevBatteryIoCurrent")
+
+            # 4. Determine amperage based on the newer timestamps
+            if ch_dt and batt_dt:
+                amps_to_use_for_calc = ch_amps if ch_dt > batt_dt else abs(batt_amps)
+            elif ch_dt:
+                amps_to_use_for_calc = ch_amps
+            elif batt_dt:
+                amps_to_use_for_calc = abs(batt_amps)
+            else:
+                amps_to_use_for_calc = 0
+
+            # 5. Calculate power (kW)
+            if isinstance(amps_to_use_for_calc, Number) and amps_to_use_for_calc != 0:
+                return round((volt * amps_to_use_for_calc) / 1000, 2)
+
         else:
-            amps_to_use_for_calc = 0
-
-        # 5. Calculate power (kW)
-        if isinstance(amps_to_use_for_calc, Number) and amps_to_use_for_calc != 0:
-            return round((volt * amps_to_use_for_calc) / 1000, 2)
-
+            # when there is no 'xevBatteryChargerVoltageOutput' in the data_metrics, then
+            # we might be able to find for MEB's (Capri & Explorer) EVs a custom metric
+            # that reports the charge power in kW directly, so we check for that
+            if "customMetrics" in data_metrics:
+                for a_key, a_metric in data_metrics.get("customMetrics", {}).items():
+                    if "custom:charge-power-kw" in a_key and isinstance(a_metric, dict):
+                        a_value = a_metric.get("value", MY_UNSUPPORTED)
+                        if isinstance(a_value, Number):
+                            return round(float(a_value), 3)
         return None
 
     def get_elveh_charging_attrs(data, units:UnitSystem):
@@ -976,39 +988,40 @@ class FordpassDataHandler:
                 attrs["estimatedEndTime"] = dt_util.as_local(cs_est_end_time)
 
         if "customMetrics" in data_metrics:
-            for key in data_metrics.get("customMetrics", {}):
-                if "custom:charge-power-kw" in key:
-                    attrs["chargePowerKw"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+            for a_key, a_metric in data_metrics.get("customMetrics", {}).items():
+                if isinstance(a_metric, dict):
+                    if "custom:charge-power-kw" in a_key:
+                        attrs["chargePowerKw"] = a_metric.get("value")
 
-                if "custom:global-ac-current-limit" in key:
-                    attrs["globalAcCurrentLimit"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:global-ac-current-limit" in a_key:
+                        attrs["globalAcCurrentLimit"] = a_metric.get("value")
 
-                if "custom:max-ac-current-display" in key:
-                    attrs["maxAcCurrent"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:max-ac-current-display" in a_key:
+                        attrs["maxAcCurrent"] = a_metric.get("value")
 
-                if "custom:global-ac-target-soc" in key:
-                    attrs["globalAcTargetSoc"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:global-ac-target-soc" in a_key:
+                        attrs["globalAcTargetSoc"] = a_metric.get("value")
 
-                if "custom:current-charging-current-display" in key:
-                    attrs["currentChargingCurrent"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:current-charging-current-display" in a_key:
+                        attrs["currentChargingCurrent"] = a_metric.get("value")
 
-                if "custom:global-dc-power-limit" in key:
-                    attrs["globalDcPowerLimit"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:global-dc-power-limit" in a_key:
+                        attrs["globalDcPowerLimit"] = a_metric.get("value")
 
-                if "custom:max-dc-power-display" in key:
-                    attrs["maxDcPower"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:max-dc-power-display" in a_key:
+                        attrs["maxDcPower"] = a_metric.get("value")
 
-                if "custom:global-dc-target-soc" in key:
-                    attrs["globalDcTargetSoc"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:global-dc-target-soc" in a_key:
+                        attrs["globalDcTargetSoc"] = a_metric.get("value")
 
-                if "custom:current-charging-power-display" in key:
-                    attrs["currentChargingPower"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:current-charging-power-display" in a_key:
+                        attrs["currentChargingPower"] = a_metric.get("value")
 
-                if "custom:fast-charge-bulk" in key:
-                    attrs["fastChargeBulk"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:fast-charge-bulk" in a_key:
+                        attrs["fastChargeBulk"] = a_metric.get("value")
 
-                if "custom:fast-charge-complete" in key:
-                    attrs["fastChargeComplete"] = data_metrics.get("customMetrics", {}).get(key, {}).get("value")
+                    if "custom:fast-charge-complete" in a_key:
+                        attrs["fastChargeComplete"] = a_metric.get("value")
 
         return attrs
 
@@ -1478,9 +1491,9 @@ class FordpassDataHandler:
     def get_global_ac_current_limit_state(data, prev_state=None):
         cm_data = FordpassDataHandler.get_metrics_dict(data, "customMetrics")
         if cm_data is not None:
-            for key in cm_data:
-                if "custom:global-ac-current-limit" in key:
-                    return cm_data.get(key, {}).get("value")
+            for a_key in cm_data:
+                if "custom:global-ac-current-limit" in a_key:
+                    return cm_data.get(a_key, {}).get("value")
         return None
 
     async def set_global_ac_current_limit(data, vehicle, target_value: str, current_value:str):
@@ -1493,9 +1506,9 @@ class FordpassDataHandler:
     def get_global_dc_power_limit_state(data, prev_state=None):
         cm_data = FordpassDataHandler.get_metrics_dict(data, "customMetrics")
         if cm_data is not None:
-            for key in cm_data:
-                if "custom:global-dc-power-limit" in key:
-                    return cm_data.get(key, {}).get("value")
+            for a_key in cm_data:
+                if "custom:global-dc-power-limit" in a_key:
+                    return cm_data.get(a_key, {}).get("value")
         return None
 
     async def set_global_dc_power_limit(data, vehicle, target_value: str, current_value:str):
@@ -1508,10 +1521,10 @@ class FordpassDataHandler:
     def get_global_target_soc_state(data, prev_state=None):
         cm_data = FordpassDataHandler.get_metrics_dict(data, "customMetrics")
         if cm_data is not None:
-            for key in cm_data:
+            for a_key in cm_data:
                 # ONLY if 'custom:global-ac-target-soc' or 'custom:global-dc-target-soc' is in the customMetrics,
                 # then the vehicle supports setting the global target SOC!
-                if "custom:global-ac-target-soc" in key or "custom:global-dc-target-soc" in key:
+                if "custom:global-ac-target-soc" in a_key or "custom:global-dc-target-soc" in a_key:
                     ce_data = FordpassDataHandler.get_events(data).get("customEvents", {}).get("xev-hv-battery-monitoring", {}).get("oemData", {})
                     if ce_data is not None and "target_soc" in ce_data:
                         return ce_data.get("target_soc", {}).get("longValue", None)
