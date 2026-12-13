@@ -964,9 +964,16 @@ class FordpassDataHandler:
             attrs["chargingkW"] = charging_kw
 
         if "xevBatteryTimeToFullCharge" in data_metrics:
+            last_refresh_time = None
+            if ROOT_UPDTIME in data:
+                last_refresh_time = dt_util.parse_datetime(data.get(ROOT_UPDTIME, "1970-01-01T00:00:00.000Z"))
+
             cs_update_time = dt_util.parse_datetime(data_metrics.get("xevBatteryTimeToFullCharge", {}).get("updateTime", 0))
             cs_est_end_time = cs_update_time + timedelta(minutes=data_metrics.get("xevBatteryTimeToFullCharge", {}).get("value", 0))
-            attrs["estimatedEndTime"] = dt_util.as_local(cs_est_end_time)
+
+            # only add `estimatedEndTime` if it's not older than 2h (= 7200 seconds) then the overall refresh date
+            if last_refresh_time is None or (last_refresh_time - cs_update_time) <= timedelta(hours=2):
+                attrs["estimatedEndTime"] = dt_util.as_local(cs_est_end_time)
 
         if "customMetrics" in data_metrics:
             for key in data_metrics.get("customMetrics", {}):

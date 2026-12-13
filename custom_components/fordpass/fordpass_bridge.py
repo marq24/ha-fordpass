@@ -412,7 +412,7 @@ class ConnectedFordPassVehicle:
         if self.vin is not None and len(self.vin) > 0 and self.vin in req_txt:
             req_txt = req_txt.replace(self.vin, "[**REDACTED**]")
 
-        data_list.append({"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        data_list.append({"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
                           "request": req_txt,
                           "response": data})
 
@@ -1294,6 +1294,7 @@ class ConnectedFordPassVehicle:
         return new_metrics or new_states or new_events or new_msg
 
     def _ws_update_key(self, data_obj, a_root_key, collected_keys):
+        # old_date = self._data_container[ROOT_UPDTIME] if ROOT_UPDTIME in self._data_container else "unknown"
         if a_root_key in data_obj:
 
             if a_root_key == ROOT_STATES:
@@ -1384,6 +1385,8 @@ class ConnectedFordPassVehicle:
             if a_root_key == ROOT_UPDTIME:
                 _LOGGER.debug(f"{self.vli}ws(): this is a 'heartbeat': {data_obj[a_root_key]} {collected_keys}")
 
+            # new_date = self._data_container[ROOT_UPDTIME] if ROOT_UPDTIME in self._data_container else "unknown"
+            # _LOGGER.info(f"{new_date} - {old_date} - {self.vli}ws(): updated '{a_root_key}'")
             return True
 
         return False
