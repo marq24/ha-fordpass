@@ -284,6 +284,7 @@
             "msgdeletelast":        {"name": "Messages: Delete Last"},
             "trailerlightcheckon":  {"name": "Trailer Light Check: ON"},
             "trailerlightcheckoff": {"name": "Trailer Light Check: OFF"},
+            "propowerrefresh":      {"name": "Pro Power Onboard: Refresh"},
             "openwindows":          {"name": "Open All Windows"},
             "closewindows":         {"name": "Close All Windows"},
             "eltupdate":            {"name": "EnergyTransferLog Update"}
@@ -369,6 +370,10 @@
             "lastfirmwareupdate":       {"name": "Last Firmware Update"},
             "firmwareupdatehistory":    {"name": "Firmware Update History"},
             "otareadiness":             {"name": "OTA Update Readiness"},
+            "propower":                 {"name": "Pro Power Onboard"},
+            "propowerbedoutleta":       {"name": "Pro Power Onboard Bed Outlet A"},
+            "propowerbedoutletb":       {"name": "Pro Power Onboard Bed Outlet B"},
+            "propowercabinfrunkoutlets": {"name": "Pro Power Onboard Cabin & Frunk Outlets"},
 
             "batteryvoltage":           {"name": "Battery Voltage (12V)"},
             "batteryloadstatus":        {"name": "Battery Load Status (12V)"},

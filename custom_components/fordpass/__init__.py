@@ -565,6 +565,7 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
         self._supports_TRAILER_LIGHT_CHECK = None
         self._supports_DEPARTURE_TIMES = None
         self._supports_ZONE_LIGHTING = None
+        self._supports_PRO_POWER = None
         self._supports_ALARM = None
         self._supports_GEARLEVERPOSITION = None
         self._supports_AUTO_UPDATES = None
@@ -767,6 +768,7 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                      Tag.EXTEND_REMOTE_START,
                      Tag.GUARD_MODE,
                      Tag.ZONE_LIGHTING,
+                     Tag.PRO_POWER, Tag.PRO_POWER_BED_OUTLET_A, Tag.PRO_POWER_BED_OUTLET_B, Tag.PRO_POWER_CABIN_FRUNK_OUTLETS, Tag.PRO_POWER_REFRESH,
                      Tag.ALARM,
                      Tag.DOOR_LOCK,
                      Tag.DOOR_UNLOCK,
@@ -788,6 +790,8 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                 support_ATTR_NAME = f"_supports_TRAILER_LIGHT_CHECK"
             elif a_tag in [Tag.DEPARTURE_TIMES, Tag.DEPARTURE_SCHEDULES]:
                 support_ATTR_NAME = f"_supports_DEPARTURE_TIMES"
+            elif a_tag in [Tag.PRO_POWER, Tag.PRO_POWER_BED_OUTLET_A, Tag.PRO_POWER_BED_OUTLET_B, Tag.PRO_POWER_CABIN_FRUNK_OUTLETS, Tag.PRO_POWER_REFRESH]:
+                support_ATTR_NAME = f"_supports_PRO_POWER"
             else:
                 support_ATTR_NAME = f"_supports_{a_tag.name}"
 
@@ -904,6 +908,7 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                             self._supports_GUARD_MODE = self._check_if_veh_capability_supported("guardMode", nn_capabilities_obj)
                             self._supports_ZONE_LIGHTING = self._check_if_veh_capability_supported("zoneLighting", nn_capabilities_obj) and self._number_of_lighting_zones > 0
                             self._supports_HAF = self._check_if_veh_capability_supported("remotePanicAlarm", nn_capabilities_obj)
+                            self._supports_PRO_POWER = self._check_if_veh_capability_supported("proPowerOnBoard", nn_capabilities_obj)
 
                 else:
                     _LOGGER.warning(f"{self.vli}No list object in coordinator '{ROOT_VEHICLES}' data - no engineType available! {self.the_veh_data}")

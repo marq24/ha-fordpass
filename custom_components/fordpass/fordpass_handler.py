@@ -1130,6 +1130,31 @@ class FordpassDataHandler:
     async def set_zone_lighting(data, vehicle, target_value: str, current_value:str) -> bool:
         return await vehicle.set_zone_lighting(target_value, current_value)
 
+    @staticmethod
+    def get_pttb_status_value(data, field, default=None):
+        """Get a 'pttb-update-status-event' oemData field (stringValue or longValue)."""
+        oem_data = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {}).get("oemData", {})
+        entry = oem_data.get(field, {})
+        for kind in ("stringValue", "longValue"):
+            if kind in entry:
+                return entry[kind]
+        return default
+
+    def get_pttb_status_attrs(data, units:UnitSystem):
+        event = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {})
+        if len(event.get("oemData", {})) == 0:
+            return None
+        attrs = {}
+        list = ["current_power_mode", "bed_power_status", "frunk_power_status", "ab_combined_max_usage",
+                "frunk_cabin_max_usage", "hardware_config", "preserved_range_setting"]
+        for key in list:
+            value = FordpassDataHandler.get_pttb_status_value(data, key)
+            if value is not None:
+                attrs[FordpassDataHandler.to_camel(key)] = value
+        if "updateTime" in event:
+            attrs["updateTime"] = event["updateTime"]
+        return attrs
+
 
     # internal helper, which checks additional for the expireDate of the remoteStartCountdownTimer metric
     # that the code set internally when processing websocket messages...
@@ -2363,3 +2388,6 @@ class FordpassDataHandler:
 
     async def trailer_light_check_disable(coordinator, vehicle):
         await vehicle.trailer_light_check_disable()
+
+    async def pro_power_refresh(coordinator, vehicle):
+        await vehicle.ppo_refresh_continuous()
