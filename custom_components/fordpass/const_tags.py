@@ -416,16 +416,15 @@ class Tag(ApiKey, Enum):
 
     # Pro Power Onboard (read from the 'pttb-update-status-event' custom event)
     PRO_POWER           = ApiKey(key="proPower",
-                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "fault_status"),
-                                 attrs_fn=FordpassDataHandler.get_pttb_status_attrs,
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="fault_status"),
+                                 attrs_fn=FordpassDataHandler.get_pttb_fault_status_attrs,
                                  excluded_attrs=frozenset({"updateTime"}))
     PRO_POWER_BED_OUTLET_A = ApiKey(key="proPowerBedOutletA",
-                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_a_usage_status"))
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="outlet_a_usage_status"))
     PRO_POWER_BED_OUTLET_B = ApiKey(key="proPowerBedOutletB",
-                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "outlet_b_usage_status"))
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="outlet_b_usage_status"))
     PRO_POWER_CABIN_FRUNK_OUTLETS = ApiKey(key="proPowerCabinFrunkOutlets",
-                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_status_value(data, "frunk_outlet_power_output"))
-
+                                 state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="frunk_outlet_power_output"))
 
     # Debug Sensors (Disabled by default)
     EVENTS = ApiKey(key="events",
@@ -458,6 +457,7 @@ class Tag(ApiKey, Enum):
                  state_fn=lambda data, prev_state: len(FordpassDataHandler.get_energy_transfer_logs_list(data)),
                  attrs_fn=lambda data, units: {"etl": FordpassDataHandler.get_energy_transfer_logs_list(data)},
                  excluded_attrs=frozenset({
+                     "etl",
                      "energyTransferLogs",
                  }))
 

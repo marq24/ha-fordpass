@@ -1130,29 +1130,40 @@ class FordpassDataHandler:
     async def set_zone_lighting(data, vehicle, target_value: str, current_value:str) -> bool:
         return await vehicle.set_zone_lighting(target_value, current_value)
 
-    @staticmethod
-    def get_pttb_status_value(data, field, default=None):
-        """Get a 'pttb-update-status-event' oemData field (stringValue or longValue)."""
-        oem_data = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {}).get("oemData", {})
-        entry = oem_data.get(field, {})
+    # PTTP helpers...
+    def get_pttb_state(data, pttp_key:str, pttb_oem_data=None, default=None):
+        if pttb_oem_data is None:
+            pttb_oem_data = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {}).get("oemData", {})
+
+        if pttp_key not in pttb_oem_data:
+            return default
+
+        value_entry = pttb_oem_data.get(pttp_key, {})
+        if len(value_entry) == 0:
+            return default
+
         for kind in ("stringValue", "longValue"):
-            if kind in entry:
-                return entry[kind]
+            if kind in value_entry:
+                return value_entry[kind]
+
         return default
 
-    def get_pttb_status_attrs(data, units:UnitSystem):
-        event = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {})
-        if len(event.get("oemData", {})) == 0:
+    # PRO_POWER (fault_status) attributes
+    def get_pttb_fault_status_attrs(data, units:UnitSystem):
+        pttb_event = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {})
+        pttb_oem_data = pttb_event.get("oemData", {})
+        if len(pttb_oem_data) == 0:
             return None
+
         attrs = {}
         list = ["current_power_mode", "bed_power_status", "frunk_power_status", "ab_combined_max_usage",
                 "frunk_cabin_max_usage", "hardware_config", "preserved_range_setting"]
-        for key in list:
-            value = FordpassDataHandler.get_pttb_status_value(data, key)
+        for a_key in list:
+            value = FordpassDataHandler.get_pttb_state(data, a_key, pttb_oem_data=pttb_oem_data)
             if value is not None:
-                attrs[FordpassDataHandler.to_camel(key)] = value
-        if "updateTime" in event:
-            attrs["updateTime"] = event["updateTime"]
+                attrs[FordpassDataHandler.to_camel(a_key)] = value
+        if "updateTime" in pttb_event:
+            attrs["updateTime"] = pttb_event["updateTime"]
         return attrs
 
 
