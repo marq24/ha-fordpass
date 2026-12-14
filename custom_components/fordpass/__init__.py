@@ -663,6 +663,9 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
 
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=update_interval_as_int))
 
+    def create_conf_entry_bg_task(self, coro, name=None):
+        return self._config_entry.async_create_background_task(self.hass, coro, name)
+
     async def clear_data(self):
         _LOGGER.debug(f"{self.vli}clear_data called...")
         self._check_for_ws_task_and_cancel_if_running()

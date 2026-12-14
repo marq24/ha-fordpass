@@ -261,7 +261,12 @@ class CarSessionState:
                 if REMOTE_START_STATE_ACTIVE == new_remote_start_state:
                     if self._ws_debounced_update_remote_climate_task is not None and not self._ws_debounced_update_remote_climate_task.done():
                         self._ws_debounced_update_remote_climate_task.cancel()
-                    self._ws_debounced_update_remote_climate_task = asyncio.create_task(self.vehicle._ws_debounced_update_remote_climate())
+                    if self.coordinator is not None:
+                        self._ws_debounced_update_remote_climate_task = self.coordinator.create_conf_entry_bg_task(
+                            self.vehicle._ws_debounced_update_remote_climate(), "_ws_debounced_update_remote_climate")
+                    else:
+                        self._ws_debounced_update_remote_climate_task = asyncio.create_task(
+                            self.vehicle._ws_debounced_update_remote_climate())
         self.remote_start_state = new_remote_start_state
 
     def update_etl(self, charging_state_was_unknown: bool):
@@ -273,7 +278,12 @@ class CarSessionState:
         if charging_state_was_unknown:
             _LOGGER.info(f"{self.vli}update_etl(): the 'has_charged' is UNKNOWN - triggering 'energy_transfer_logs' data update just to be sure (but with limited retries)")
 
-        self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown))
+        if self.coordinator is not None:
+            self._ws_debounced_energy_transfer_logs_refresh_task = self.coordinator.create_conf_entry_bg_task(
+                self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown), "_ws_debounced_update_energy_transfer_logs")
+        else:
+            self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(
+                self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown))
 
         _LOGGER.debug(f"{self.vli}update_etl(): Started _ws_debounced_energy_transfer_logs_refresh_task {self._ws_debounced_energy_transfer_logs_refresh_task}")
 
@@ -580,7 +590,10 @@ class ConnectedFordPassVehicle:
         stack_trace = traceback.format_stack()
         stack_trace_str = ''.join(stack_trace[:-1])  # Exclude the call to this function
         _LOGGER.info(f"{self.vli}mark_re_auth_required() called\nThis is not an error/issue - it will just help me (marq24, the integration developer) to understand the method sequence - Please do not report this occurrence itself as issue - TIA - so here is the stack trace:\n{stack_trace_str}")
-        asyncio.create_task(self.ws_close(ws))
+        if self.coordinator is not None:
+            self.coordinator.create_conf_entry_bg_task(self.ws_close(ws), "ws_close")
+        else:
+            asyncio.create_task(self.ws_close(ws))
         self._is_reauth_required = True
 
     async def __ensure_valid_tokens(self, now_time:float=None):
@@ -1091,9 +1104,14 @@ class ConnectedFordPassVehicle:
                         except TimeoutError:
                             _LOGGER.info(f"{self.vli}ws_connect(): req_vehicles_inventory_check_int() timeout!")
 
-                    # I guess I must also handle the resultig task somehow... at least I should (must?) cancel it
+                    # I guess I must also handle the resulting task somehow... at least I should (must?) cancel it
                     # when the websocket connection might be restarted, but the request has not completed yet???
-                    inventory_task = asyncio.create_task(vehicles_inventory_check())
+                    if self.coordinator is not None:
+                        inventory_task = self.coordinator.create_conf_entry_bg_task(
+                            vehicles_inventory_check(), "vehicles_inventory_check")
+                    else:
+                        inventory_task = asyncio.create_task(
+                            vehicles_inventory_check())
 
                 self.ws_connected = True
                 _LOGGER.info(f"{self.vli}connected to websocket: {web_socket_url}")
@@ -1364,7 +1382,12 @@ class ConnectedFordPassVehicle:
                                     if self._ws_debounced_preferred_charge_times_refresh_task is not None and not self._ws_debounced_preferred_charge_times_refresh_task.done():
                                         self._ws_debounced_preferred_charge_times_refresh_task.cancel()
                                     _LOGGER.debug(f"{self.vli}ws(): updateChargeProfilesCommand -> triggering 'preferred_charge_times' data update (will be started in 30sec)")
-                                    self._ws_debounced_preferred_charge_times_refresh_task = asyncio.create_task(self._ws_debounce_update_preferred_charge_times())
+                                    if self.coordinator is not None:
+                                        self._ws_debounced_preferred_charge_times_refresh_task = self.coordinator.create_conf_entry_bg_task(
+                                            self._ws_debounce_update_preferred_charge_times(), "_ws_debounce_update_preferred_charge_times")
+                                    else:
+                                        self._ws_debounced_preferred_charge_times_refresh_task = asyncio.create_task(
+                                            self._ws_debounce_update_preferred_charge_times())
 
                         else:
                             _LOGGER.debug(f"{self.vli}ws(): new state (without toState) '{a_state_name}' arrived: {a_value_obj}")
@@ -1513,7 +1536,12 @@ class ConnectedFordPassVehicle:
     def _ws_notify_for_new_data(self):
         if self._ws_debounced_update_task is not None and not self._ws_debounced_update_task.done():
             self._ws_debounced_update_task.cancel()
-        self._ws_debounced_update_task = asyncio.create_task(self._ws_debounce_coordinator_update())
+        if self.coordinator is not None:
+            self._ws_debounced_update_task = self.coordinator.create_conf_entry_bg_task(
+                self._ws_debounce_coordinator_update(), "_ws_debounce_coordinator_update")
+        else:
+            self._ws_debounced_update_task = asyncio.create_task(
+                self._ws_debounce_coordinator_update())
 
     async def _ws_debounce_coordinator_update(self):
         if self.coordinator is not None:
@@ -1825,13 +1853,23 @@ class ConnectedFordPassVehicle:
             previous_etl_id = self.get_last_etl()
 
             # when we at not 100% sure, if the vehicle was previously in charge state,
-            # then we do only 3 attempts to get updated data from the transfer log...
-            additional_retries = 2 if limited_retries else 7
+            # then we do fewer attempts to get updated data from the transfer log...
+            two_hour_retries = 1 if limited_retries else 4
+            eight_hour_retries = 1 if limited_retries else 3
 
             data_updated = False
-            # first: wait 3 minutes, second: wait 5 min, third: wait 7.5 min, rest every 10 min
-            for attempt, delay in enumerate([180, 300, 450] + [600] * additional_retries, start=1):
-                await asyncio.sleep(delay)
+            # first: wait 5 minutes, second: wait 15 min, third: wait 40 min, then every 2 hours, then every 8 hours
+            for attempt, delay in enumerate([300, 900, 2400] +
+                                            [7200] * two_hour_retries +
+                                            [28800] * eight_hour_retries, start=1):
+
+                # I want to sleep a bit randomly here (from 95% to 125% of the delay) - so that
+                # the Ford backend might not consider this as some sort of automated update -
+                # but that might be stupid idea at all (I mean request the same data again and
+                # again just hoping that at one point in time the backend has new data for us)
+                # Instead, it would be cool if there is some sort of "event" letting us know that
+                # the ETL was finally updated :-/
+                await asyncio.sleep(int(delay * random.uniform(0.95, 1.25)))
 
                 if not self._car_session_state.pending:
                     _LOGGER.info(f"{self.vli}ETL: cancel attempts since _car_session_state.pending: '{self._car_session_state.pending}' [attempt {attempt}/10]")
