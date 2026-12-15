@@ -542,43 +542,54 @@ class FordpassDataHandler:
 
     # DOOR_STATUS state + attributes
     def get_door_status_state(data, prev_state=None):
+        return_closed_by_default = True
         data_metrics = FordpassDataHandler.get_metrics(data)
-        for value in data_metrics.get("doorStatus", []):
-            if value["value"].upper() in ["CLOSED", "INVALID", "UNKNOWN"]:
-                continue
-            return "Open"
-        if data_metrics.get("hoodStatus", {}).get("value", MY_UNSUPPORTED).upper() == "OPEN":
-            return "Open"
-        return "Closed"
+        if "doorStatus" in data_metrics:
+            for value in data_metrics.get("doorStatus", []):
+                if value["value"].upper() in ["CLOSED", "INVALID", "UNKNOWN"]:
+                    continue
+                return "Open"
+        else:
+            return_closed_by_default = False
+        if "hoodStatus" in data_metrics and "value" in data_metrics["hoodStatus"]:
+            if data_metrics["hoodStatus"]["value"].upper() == "OPEN":
+                return "Open"
+            return "Closed"
+        if return_closed_by_default:
+            return "Closed"
+        return None
 
     def get_door_status_attrs(data, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
-        for a_door in data_metrics.get("doorStatus", []):
-            if "vehicleSide" in a_door:
-                if "vehicleDoor" in a_door and str(a_door['vehicleDoor']).upper() == "UNSPECIFIED_FRONT":
-                    attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} FRONT")] = a_door['value']
-                elif "vehicleDoor" in a_door and str(a_door['vehicleDoor']).upper() == "UNSPECIFIED_REAR":
-                    attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} REAR")] = a_door['value']
+        if "doorStatus" in data_metrics:
+            for a_door in data_metrics.get("doorStatus", []):
+                if "vehicleSide" in a_door:
+                    if "vehicleDoor" in a_door and str(a_door['vehicleDoor']).upper() == "UNSPECIFIED_FRONT":
+                        attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} FRONT")] = a_door['value']
+                    elif "vehicleDoor" in a_door and str(a_door['vehicleDoor']).upper() == "UNSPECIFIED_REAR":
+                        attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} REAR")] = a_door['value']
+                    else:
+                        attrs[FordpassDataHandler.to_camel(str(a_door['vehicleDoor']))] = a_door['value']
                 else:
-                    attrs[FordpassDataHandler.to_camel(str(a_door['vehicleDoor']))] = a_door['value']
-            else:
-                attrs[FordpassDataHandler.to_camel(str(a_door["vehicleDoor"]))] = a_door['value']
+                    attrs[FordpassDataHandler.to_camel(str(a_door["vehicleDoor"]))] = a_door['value']
 
         if "hoodStatus" in data_metrics and "value" in data_metrics["hoodStatus"]:
             attrs["hood"] = data_metrics["hoodStatus"]["value"]
 
-        return attrs or None
+        return attrs if len(attrs) > 0 else None
 
 
     # WINDOW_POSITION state + attributes
     def get_window_position_state(data, prev_state=None):
         data_metrics = FordpassDataHandler.get_metrics(data)
-        for window in data_metrics.get("windowStatus", []):
-            windowrange = window.get("value", {}).get("doubleRange", {})
-            if windowrange.get("lowerBound", 0.0) != 0.0 or windowrange.get("upperBound", 0.0) != 0.0:
-                return "Open"
-        return "Closed"
+        if "windowStatus" in data_metrics:
+            for window in data_metrics.get("windowStatus", []):
+                windowrange = window.get("value", {}).get("doubleRange", {})
+                if windowrange.get("lowerBound", 0.0) != 0.0 or windowrange.get("upperBound", 0.0) != 0.0:
+                    return "Open"
+            return "Closed"
+        return None
 
     def get_window_position_attrs(data, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
@@ -596,7 +607,7 @@ class FordpassDataHandler:
             else:
                 attrs[FordpassDataHandler.to_camel(a_window["vehicleWindow"] + "_") + a_window["vehicleSide"]] = a_window
 
-        return attrs
+        return attrs if len(attrs) > 0 else None
 
     #@staticmethod
     # def get_specific_window_position(data, window_type: str, side: str, prev_state=None):
