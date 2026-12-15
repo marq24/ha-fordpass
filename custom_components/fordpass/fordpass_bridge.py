@@ -261,8 +261,8 @@ class CarSessionState:
                 if REMOTE_START_STATE_ACTIVE == new_remote_start_state:
                     if self._ws_debounced_update_remote_climate_task is not None and not self._ws_debounced_update_remote_climate_task.done():
                         self._ws_debounced_update_remote_climate_task.cancel()
-                    if self.coordinator is not None:
-                        self._ws_debounced_update_remote_climate_task = self.coordinator.create_conf_entry_bg_task(
+                    if self.vehicle.coordinator is not None:
+                        self._ws_debounced_update_remote_climate_task = self.vehicle.coordinator.create_conf_entry_bg_task(
                             self.vehicle._ws_debounced_update_remote_climate(), "_ws_debounced_update_remote_climate")
                     else:
                         self._ws_debounced_update_remote_climate_task = asyncio.create_task(
@@ -278,8 +278,8 @@ class CarSessionState:
         if charging_state_was_unknown:
             _LOGGER.info(f"{self.vli}update_etl(): the 'has_charged' is UNKNOWN - triggering 'energy_transfer_logs' data update just to be sure (but with limited retries)")
 
-        if self.coordinator is not None:
-            self._ws_debounced_energy_transfer_logs_refresh_task = self.coordinator.create_conf_entry_bg_task(
+        if self.vehicle.coordinator is not None:
+            self._ws_debounced_energy_transfer_logs_refresh_task = self.vehicle.coordinator.create_conf_entry_bg_task(
                 self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown), "_ws_debounced_update_energy_transfer_logs")
         else:
             self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(
@@ -1113,6 +1113,13 @@ class ConnectedFordPassVehicle:
                         inventory_task = asyncio.create_task(
                             vehicles_inventory_check())
 
+                    # async def testing_only():
+                    #     await asyncio.sleep(20)
+                    #     _LOGGER.warning(f"{self.vli} CALLING self._car_session_state.check_if_etl_update_needed")
+                    #     self._car_session_state.check_if_etl_update_needed()
+                    #     _LOGGER.warning(f"{self.vli} DONE self._car_session_state.check_if_etl_update_needed")
+                    # asyncio.create_task(testing_only())
+
                 self.ws_connected = True
                 _LOGGER.info(f"{self.vli}connected to websocket: {web_socket_url}")
                 async for msg in ws:
@@ -1300,27 +1307,32 @@ class ConnectedFordPassVehicle:
                     else:
                         _LOGGER.debug(f"{self.vli}New RemoteStartCountdown value: {int(countdown_value)} -> countdown expires at: {datetime.fromtimestamp(expire_date_value).strftime('%H:%M:%S')}")
 
-        # compare 'ignitionStatus' reading with default impl in FordPassDataHandler!
-        new_ignition_state_uc = a_dict.get("ignitionStatus", {}).get("value", INTEGRATION_INIT).upper()
-        new_charging_state_uc = a_dict.get("xevBatteryChargeDisplay", {}).get("value", INTEGRATION_INIT).upper()
-        new_plug_connect_state_uc = a_dict.get("xevPlugChargerStatus", {}).get("value", INTEGRATION_INIT).upper()
-        #new_battery_charge_display_status_uc = a_dict.get("xevBatteryChargeDisplayStatus", {}).get("value", INTEGRATION_INIT).upper()
 
-        if new_ignition_state_uc is not None and new_ignition_state_uc != INTEGRATION_INIT:
-            self._car_session_state.update_ignition_state(new_ignition_state_uc)
-        if new_charging_state_uc is not None and new_charging_state_uc != INTEGRATION_INIT:
-            self._car_session_state.update_charging_state(new_charging_state_uc)
-        if new_plug_connect_state_uc is not None and new_plug_connect_state_uc != INTEGRATION_INIT:
-            self._car_session_state.update_connect_state_plug_charger(new_plug_connect_state_uc)
-        # if new_battery_charge_display_status_uc is not None and new_battery_charge_display_status_uc != INTEGRATION_INIT:
-        #     self._car_session_state.update_ev_connect_state(new_battery_charge_display_status_uc)
+        try:
+            # compare 'ignitionStatus' reading with default impl in FordPassDataHandler!
+            new_ignition_state_uc = a_dict.get("ignitionStatus", {}).get("value", INTEGRATION_INIT).upper()
+            new_charging_state_uc = a_dict.get("xevBatteryChargeDisplay", {}).get("value", INTEGRATION_INIT).upper()
+            new_plug_connect_state_uc = a_dict.get("xevPlugChargerStatus", {}).get("value", INTEGRATION_INIT).upper()
+            #new_battery_charge_display_status_uc = a_dict.get("xevBatteryChargeDisplayStatus", {}).get("value", INTEGRATION_INIT).upper()
 
-        new_remote_start_countdown = a_dict.get("remoteStartCountdownTimer", {}).get("value", -1)
-        # when a remote start was triggered externally - the integration should update the
-        # update_remote_climate information
-        if new_remote_start_countdown is not None and new_remote_start_countdown != -1:
-            new_remote_start_state = REMOTE_START_STATE_ACTIVE if new_remote_start_countdown > 0 else REMOTE_START_STATE_INACTIVE
-            self._car_session_state.update_remote_start_state(new_remote_start_state)
+            if new_ignition_state_uc is not None and new_ignition_state_uc != INTEGRATION_INIT:
+                self._car_session_state.update_ignition_state(new_ignition_state_uc)
+            if new_charging_state_uc is not None and new_charging_state_uc != INTEGRATION_INIT:
+                self._car_session_state.update_charging_state(new_charging_state_uc)
+            if new_plug_connect_state_uc is not None and new_plug_connect_state_uc != INTEGRATION_INIT:
+                self._car_session_state.update_connect_state_plug_charger(new_plug_connect_state_uc)
+            # if new_battery_charge_display_status_uc is not None and new_battery_charge_display_status_uc != INTEGRATION_INIT:
+            #     self._car_session_state.update_ev_connect_state(new_battery_charge_display_status_uc)
+
+            new_remote_start_countdown = a_dict.get("remoteStartCountdownTimer", {}).get("value", -1)
+            # when a remote start was triggered externally - the integration should update the
+            # update_remote_climate information
+            if new_remote_start_countdown is not None and new_remote_start_countdown != -1:
+                new_remote_start_state = REMOTE_START_STATE_ACTIVE if new_remote_start_countdown > 0 else REMOTE_START_STATE_INACTIVE
+                self._car_session_state.update_remote_start_state(new_remote_start_state)
+
+        except BaseException as exc:
+            _LOGGER.warning(f"Exception occurred while updating car session state: {type(exc).__name__}\n{exc}\nPlease share this as an issue @ GitHub - TIA", stack_info=True)
 
         # finally, all check have been processed - return if there was any new data...
         return new_metrics or new_states or new_events or new_msg
@@ -1849,7 +1861,7 @@ class ConnectedFordPassVehicle:
         if not self._energy_transfer_logs_supported:
             return
         try:
-            _LOGGER.debug(f"{self.vli}ETL: starting update in 3 minutes")
+            _LOGGER.debug(f"{self.vli}ETL: starting first update in 5 minutes")
             previous_etl_id = self.get_last_etl()
 
             # when we at not 100% sure, if the vehicle was previously in charge state,
@@ -2244,7 +2256,10 @@ class ConnectedFordPassVehicle:
                             # after API-Change FordPassApp 6.20.0
                             for a_new_veh_obj in result_veh:
                                 if self.vin == a_new_veh_obj.get("vin", "vin-unknown"):
-                                    self.vli = f"[{a_new_veh_obj.get('profile', {}).get('model', 'unknown-model')}] "
+                                    new_vli = f"[{a_new_veh_obj.get('profile', {}).get('model', 'unknown-model')}] "
+                                    self.vli = new_vli
+                                    if self._car_session_state is not None:
+                                        self._car_session_state.vli = new_vli
                                     break
 
                 return result_veh
