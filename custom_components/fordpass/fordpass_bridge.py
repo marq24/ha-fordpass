@@ -200,14 +200,12 @@ class CarSessionState:
 
         # not ev-charging relevant...
         self.remote_start_state = INTEGRATION_INIT
-        self._ws_debounced_update_remote_climate_task: asyncio.Task | None = None
+        self.ws_debounced_update_remote_climate_task: asyncio.Task | None = None
 
         self.has_charged = CHARGE_STATE.UNKNOWN
-        #self.connected = False
-        #self.baseline_id = None
-
-        self.pending = False
-        self._ws_debounced_energy_transfer_logs_refresh_task: asyncio.Task | None = None
+        self.has_charged_ts = time.monotonic()
+        self.ws_debounced_etl_refresh_task: asyncio.Task | None = None
+        self.ws_debounced_etl_refresh_task_started_ts = time.monotonic()
 
     def __str__(self) -> str:
         return (
@@ -215,7 +213,8 @@ class CarSessionState:
             f"ev_charging_state={self.ev_charging_state!r}, "
             f"plug_connect_state={self.plug_connect_state!r}, "
             f"remote_start_state={self.remote_start_state!r}, "
-            f"has_charged={self.has_charged}, pending={self.pending})"
+            f"has_charged={self.has_charged} [last update ts: {self.has_charged_ts}], "
+            f"ws_debounced_etl_refresh_task_started_ts={self.ws_debounced_etl_refresh_task_started_ts})"
         )
 
     def update_ignition_state(self, new_ignition_state_uc):
@@ -240,6 +239,7 @@ class CarSessionState:
 
         if "IN_PROGRESS" == new_charging_state_uc:
             self.has_charged = CHARGE_STATE.TRUE
+            self.has_charged_ts = time.monotonic()
         self.ev_charging_state = new_charging_state_uc
 
     def update_connect_state_plug_charger(self, new_plug_connect_state_uc):
@@ -259,43 +259,49 @@ class CarSessionState:
             if self.remote_start_state != new_remote_start_state:
                 _LOGGER.debug(f"{self.vli}update_remote_start_state(): NEW remote_start state '{new_remote_start_state}' | LAST remote_start state: '{self.remote_start_state}'")
                 if REMOTE_START_STATE_ACTIVE == new_remote_start_state:
-                    if self._ws_debounced_update_remote_climate_task is not None and not self._ws_debounced_update_remote_climate_task.done():
-                        self._ws_debounced_update_remote_climate_task.cancel()
+                    if self.ws_debounced_update_remote_climate_task is not None and not self.ws_debounced_update_remote_climate_task.done():
+                        self.ws_debounced_update_remote_climate_task.cancel()
                     if self.vehicle.coordinator is not None:
-                        self._ws_debounced_update_remote_climate_task = self.vehicle.coordinator.create_conf_entry_bg_task(
+                        self.ws_debounced_update_remote_climate_task = self.vehicle.coordinator.create_conf_entry_bg_task(
                             self.vehicle._ws_debounced_update_remote_climate(), "_ws_debounced_update_remote_climate")
                     else:
-                        self._ws_debounced_update_remote_climate_task = asyncio.create_task(
+                        self.ws_debounced_update_remote_climate_task = asyncio.create_task(
                             self.vehicle._ws_debounced_update_remote_climate())
         self.remote_start_state = new_remote_start_state
 
     def update_etl(self, charging_state_was_unknown: bool):
-        if self._ws_debounced_energy_transfer_logs_refresh_task is not None and not self._ws_debounced_energy_transfer_logs_refresh_task.done():
-            _LOGGER.debug(f"{self.vli}update_etl(): _ws_debounced_energy_transfer_logs_refresh_task is already running - skipping new update")
+        if self.ws_debounced_etl_refresh_task is not None and not self.ws_debounced_etl_refresh_task.done():
+            _LOGGER.debug(f"{self.vli}update_etl(): _ws_debounced_etl_refresh_task is already running - skipping new update")
             return
 
-        self.pending = True
         if charging_state_was_unknown:
             _LOGGER.info(f"{self.vli}update_etl(): the 'has_charged' is UNKNOWN - triggering 'energy_transfer_logs' data update just to be sure (but with limited retries)")
 
+        # ok record, that when we have started with the update process...
+        self.ws_debounced_etl_refresh_task_started_ts = time.monotonic()
+
         if self.vehicle.coordinator is not None:
-            self._ws_debounced_energy_transfer_logs_refresh_task = self.vehicle.coordinator.create_conf_entry_bg_task(
+            self.ws_debounced_etl_refresh_task = self.vehicle.coordinator.create_conf_entry_bg_task(
                 self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown), "_ws_debounced_update_energy_transfer_logs")
         else:
-            self._ws_debounced_energy_transfer_logs_refresh_task = asyncio.create_task(
+            self.ws_debounced_etl_refresh_task = asyncio.create_task(
                 self.vehicle._ws_debounced_update_energy_transfer_logs(limited_retries=charging_state_was_unknown))
 
-        _LOGGER.debug(f"{self.vli}update_etl(): Started _ws_debounced_energy_transfer_logs_refresh_task {self._ws_debounced_energy_transfer_logs_refresh_task}")
+        _LOGGER.debug(f"{self.vli}update_etl(): Started _ws_debounced_etl_refresh_task {self.ws_debounced_etl_refresh_task}")
+
+    def has_newer_charging_in_progress_than_etl_refresh_has_been_requested(self):
+        return self.has_charged_ts > self.ws_debounced_etl_refresh_task_started_ts
 
     def update_etl_success(self):
-        self.pending = False
+        if self.ws_debounced_etl_refresh_task_started_ts > self.has_charged_ts:
+            self.has_charged = CHARGE_STATE.FALSE
+        else:
+            _LOGGER.debug(f"{self.vli}update_etl_success(): the 'has_charged_ts' is newer than the 'etl_update_start_ts' - so we will not set the 'has_charged' to FALSE")
 
     def check_if_etl_update_needed(self):
         _LOGGER.debug(f"{self.vli}check_if_etl_update_needed(): Checking if ETL update is needed")
-        if not self.pending:
-            if self.has_charged in [CHARGE_STATE.UNKNOWN, CHARGE_STATE.TRUE]:
-                self.update_etl(self.has_charged == CHARGE_STATE.UNKNOWN)
-            self.has_charged = CHARGE_STATE.FALSE
+        if self.has_charged in (CHARGE_STATE.UNKNOWN, CHARGE_STATE.TRUE):
+            self.update_etl(self.has_charged == CHARGE_STATE.UNKNOWN)
 
 
 class ConnectedFordPassVehicle:
@@ -1883,8 +1889,8 @@ class ConnectedFordPassVehicle:
                 # the ETL was finally updated :-/
                 await asyncio.sleep(int(delay * random.uniform(0.95, 1.25)))
 
-                if not self._car_session_state.pending:
-                    _LOGGER.info(f"{self.vli}ETL: cancel attempts since _car_session_state.pending: '{self._car_session_state.pending}' [attempt {attempt}/10]")
+                if not self._car_session_state.has_newer_charging_in_progress_than_etl_refresh_has_been_requested():
+                    _LOGGER.info(f"{self.vli}ETL: cancel update attempts since '_car_session_state' have another charging session after the etl has been requested [attempt {attempt}/10]")
                     break
 
                 try:
