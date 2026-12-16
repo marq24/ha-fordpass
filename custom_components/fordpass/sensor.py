@@ -6,14 +6,13 @@ from datetime import datetime
 from numbers import Number
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, SensorStateClass
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.restore_state import (
     async_get,
-    RestoreEntity,
     RestoredExtraData,
     RestoreStateData,
     StoredState,
@@ -55,6 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
             # in 'some' cases the domain was 'fordpass.' instead of the expected 'sensor.'
             entity_id = f"{the_platform}.{sensor.entity_id.split('.')[1]}".lower()
 
+
             # related to #275
             if hasattr(storage, "async_get_stored_state"):
                 restored_state = storage.async_get_stored_state(entity_id)
@@ -63,30 +63,18 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
             else:
                 restored_state = None
 
-            has_valid__restored_value = False
+            has_valid_restored_value = False
             if restored_state is not None and isinstance(restored_state, StoredState) and restored_state.state is not None and restored_state.state.state is not None:
                 try:
-                    # the restored value MUST be number (since we use the 'total_increasing' state_class
                     a_val = restored_state.state.state
-                    has_valid__restored_value = a_val not in (MY_UNSUPPORTED, MY_UNDEFINED)
-                    if a_entity_description.state_class == SensorStateClass.TOTAL_INCREASING:
-                        if ((isinstance(a_val, str) and a_val.lower() not in ["unknown", "unavailable", "unsupported", "none"]) or isinstance(a_val, Number)):
-                            sensor._previous_state = float(a_val)
-                            _LOGGER.debug(f"{coordinator.vli}SENSOR restored previous value for key '{a_entity_description.tag.key}': {a_val}")
-                        else:
-                            _LOGGER.debug(f"{coordinator.vli}SENSOR ignoring previous value for key {a_entity_description.tag.key}: since it's not a number {type(a_val).__name__} '{a_val}'")
-                            sensor._previous_state = None
-                    elif has_valid__restored_value:
-                        _LOGGER.debug(f"{coordinator.vli}SENSOR found a previous value for key '{a_entity_description.tag.key}': {a_val}")
-
+                    has_valid_restored_value = a_val not in (MY_UNSUPPORTED, MY_UNDEFINED)
                 except BaseException as exc:
                     _LOGGER.debug(f"{coordinator.vli}SENSOR ignoring previous value for key {a_entity_description.tag.key}: caused {type(exc).__name__} value is: {type(restored_state.state).__name__} {restored_state.state} - {exc}")
-                    sensor._previous_state = None
 
             if (coordinator._skip_DATA_EXIST_CHECK or
                     a_entity_description.skip_existence_check or
                     not check_data_availability or
-                    has_valid__restored_value
+                    has_valid_restored_value
             ):
                 sensors.append(sensor)
             else:
@@ -107,7 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
 #     return last_sensor_data is not None and last_sensor_data.state not in (None, UNSUPPORTED)
 
 
-class FordPassSensor(FordPassEntity, SensorEntity, RestoreEntity):
+class FordPassSensor(FordPassEntity, RestoreSensor):
     _previous_state: Any|None = None
 
     def __init__(self, coordinator:FordPassDataUpdateCoordinator, entity_description:ExtSensorEntityDescription):
@@ -122,6 +110,22 @@ class FordPassSensor(FordPassEntity, SensorEntity, RestoreEntity):
 
         if hasattr(self, "_Entity__combined_unrecorded_attributes") and len(self._Entity__combined_unrecorded_attributes) > 1:
             _LOGGER.debug(f"{coordinator.vli}SENSOR '{entity_description.tag}' has unrecorded attributes: {self._Entity__combined_unrecorded_attributes}")
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        # restoring the 'a_state_val' for 'TOTAL_INCREASING' and set it as 'self._previous_state'
+        # currently this is just the case for the ODOMETER Sensor [the check (with previous data)
+        # is happening in the fordpass_handler each tag.state_fn can implement the behavior
+        # individually]
+        if hasattr(self.entity_description, "state_class"):
+            if self.entity_description.state_class == SensorStateClass.TOTAL_INCREASING:
+                if (last_data := await self.async_get_last_sensor_data()) is not None:
+                    if last_data.native_value is not None:
+                        a_state_val = last_data.native_value
+                        if isinstance(a_state_val, Number) or (isinstance(a_state_val, str) and a_state_val.lower() not in ("unknown", "unavailable", "unsupported", "none")):
+                            _LOGGER.debug(f"{self.coordinator.vli}SENSOR restored previous value for key '{self._tag.key}': {a_state_val}")
+                            self._previous_state = float(a_state_val)
 
     @property
     def extra_state_attributes(self):
