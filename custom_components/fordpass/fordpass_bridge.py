@@ -49,42 +49,24 @@ _LOGGER = logging.getLogger(__name__)
 
 INTEGRATION_INIT: Final = "INTG_INIT"
 
-# defaultHeaders = {
-#     "Accept": "*/*",
-#     "Accept-Language": "en-US",
-#     "User-Agent": "FordPass/23 CFNetwork/1408.0.4 Darwin/22.5.0",
-#     "Accept-Encoding": "gzip, deflate, br",
-# }
-
 # FordPass app 6.20.0+ (verified again in 6.27.0) sends "okhttp/5.3.2" -
 # keep the User-Agent aligned with the current app fingerprint
-defaultHeadersDec2025 = {
+defaultHeadersDec2026 = {
     "Accept-Encoding": "gzip",
     "Connection": "keep-alive",
     "User-Agent": "okhttp/5.3.2",
 }
 
 apiHeaders = {
-    **defaultHeadersDec2025,
+    **defaultHeadersDec2026,
     "Content-Type": "application/json",
 }
 
-# with this 'old' headers the request to get the final token is not working any longer
-# reported 22 October 2025
-# loginHeaders = {
-#     "Accept": "application/json, text/javascript, */*; q=0.01",
-#     "Accept-Language": "en-US,en;q=0.5",
-#     "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
-#     "Accept-Encoding": "gzip, deflate, br",
-# }
-
-# Kudos to Rik for providing this info
-loginHeadersOct2025 = {
+loginHeadersDec2026 = {
     "Accept-Encoding": "gzip",
     "Connection": "keep-alive",
     "Content-Type": "application/x-www-form-urlencoded",
     "User-Agent": "okhttp/5.3.2",
-    #"Host": "login.ford.com" # looks like that this info is not required (which makes my life easier)
 }
 
 MAX_401_RESPONSE_COUNT: Final = 10
@@ -98,11 +80,6 @@ AUTONOMIC_ACCOUNT_URL: Final = "https://accounts.autonomic.ai/v1"
 #FORD_LOGIN_URL: Final = "https://login.ford.com"
 FORD_FOUNDATIONAL_API: Final = "https://api.foundational.ford.com/api"
 FORD_VEHICLE_API: Final = "https://api.vehicle.ford.com/api"
-# api.mps.ford.com is not referenced by the FordPass app anymore (checked in
-# app releases up to 6.27.0 - only a stale certificate pin remained) - so we
-# do not use it for any request anymore
-#FORD_MPS: Final = "https://api.mps.ford.com"
-#FORD_MPS_API: Final = f"{FORD_MPS}/api"
 ERROR: Final = "ERROR"
 
 START_CHARGE_KEY:Final      = "START_CHARGE"
@@ -510,7 +487,7 @@ class ConnectedFordPassVehicle:
         _LOGGER.debug(f"{self.vli}Authorization code extracted: {_sec_log(the_code)}... (length: {len(the_code)})")
 
         headers = {
-            **loginHeadersOct2025,
+            **loginHeadersDec2026,
         }
         data = {
             "client_id": CLIENT_ID,
@@ -844,7 +821,7 @@ class ConnectedFordPassVehicle:
             try:
                 _LOGGER.debug(f"{self.vli}_request_auto_token()")
                 headers = {
-                    **loginHeadersOct2025,
+                    **loginHeadersDec2026,
                 }
 
                 # to be able to refresh the auto token, we need the (main/ford) refresh_token...
@@ -1082,7 +1059,7 @@ class ConnectedFordPassVehicle:
                 await self._update_others(self._data_container)
 
         headers_ws = {
-            **defaultHeadersDec2025,
+            **defaultHeadersDec2026,
             "Connection": "Upgrade", # this will overwrite the "Keep-Alive" from the defaultHeadersDec2025
             "Authorization": f"Bearer {self.auto_access_token}",
             "Upgrade": "websocket",
@@ -2312,7 +2289,7 @@ class ConnectedFordPassVehicle:
         # mimics the app's API call sequence (a behavioral fingerprint).
         try:
             inv_headers = {
-                **defaultHeadersDec2025,
+                **defaultHeadersDec2026,
                 "Authorization": f"Bearer {self.auto_access_token}",
                 #"Host": "api.autonomic.ai"
             }
@@ -2835,7 +2812,7 @@ class ConnectedFordPassVehicle:
 
         return result
 
-    # ── Guard mode (api.vehicle.ford.com, not Autonomic/MPS) ─────────
+    # ── Guard mode (api.vehicle.ford.com, no longer Autonomic/MPS) ─────────
     async def get_guard_mode(self):
         """Retrieve guard mode session status."""
         # for MARQ24 this just returns
@@ -3084,9 +3061,6 @@ class ConnectedFordPassVehicle:
             #   PUT    /api/vehicles/{vin}/{zonetype}/zonelighting/ -> turnOnZone (zone mode)
             #   DELETE /api/vehicles/{vin}/{zonetype}/zonelighting/ -> turnOffZone
             #   GET    /api/vehicles/{vin}/zonelightingactivation/{commandId}/ -> request status
-            # The app puts the VIN in the path - no request body is needed anymore.
-            # (the old api.mps.ford.com/vehicles/vpfi/* paths are not used by any
-            # recent app release anymore)
             if command == "turnZoneLightsOff":
                 request_type = "DELETE"
                 command_url = f"{FORD_VEHICLE_API}/vehicles/{self.vin}/zonelightingactivation/"
@@ -3118,9 +3092,6 @@ class ConnectedFordPassVehicle:
                 check_command = "publishProfilePreferencesR2"
 
             # guard-mode stuff...
-            # FordPass app 6.10.0 → 6.27.0 always calls the gmfi session endpoint on
-            # api.vehicle.ford.com (GuardModeService: GET/PUT/DELETE /api/gmfi/v1/session) -
-            # api.mps.ford.com is NOT referenced by any app version anymore.
             elif command.endswith("GuardMode"):
                 command_url = f"{FORD_VEHICLE_API}/gmfi/v1/session"
                 if command == "getGuardMode":
@@ -3139,51 +3110,30 @@ class ConnectedFordPassVehicle:
             else:
                 json_post_data = None
 
+            # check for invalid created request_types...
             if request_type is None or request_type not in ["GET", "POST", "PUT", "DELETE"]:
                 _LOGGER.warning(f"{self.vli}__request_command() - Unsupported request type '{request_type}' for command '{command}'")
                 return False
 
-            req = None
-            if request_type == "POST":
-                req = await self.session.post(f"{command_url}",
-                                              data=json_post_data,
-                                              headers=headers,
-                                              timeout=self.timeout)
-            elif request_type == "PUT":
-                req = await self.session.put(f"{command_url}",
-                                             data=json_post_data,
-                                             headers=headers,
-                                             timeout=self.timeout)
-            elif request_type == "DELETE":
-                req = await self.session.delete(f"{command_url}",
-                                                data=json_post_data,
-                                                headers=headers,
-                                                timeout=self.timeout)
-            elif request_type == "GET":
-                req = await self.session.get(f"{command_url}",
-                                             data=json_post_data,
-                                             headers=headers,
-                                             timeout=self.timeout)
+            async with self.session.request(request_type, command_url, data=json_post_data, headers=headers, timeout=self.timeout) as resp:
+                _LOGGER.debug(f"{self.vli}REQUEST: {resp.request_info.method} {resp.request_info.url}")
 
-            if req is not None:
-                _LOGGER.debug(f"{self.vli}REQUEST: {req.request_info.method} {req.request_info.url}")
-
-                if not (200 <= req.status <= 205):
-                    if req.status in (401, 402, 403, 404, 405):
-                        _LOGGER.info(f"{self.vli}__request_command(): '{command}' returned '{req.status}' status code - wtf!")
+                if not (200 <= resp.status <= 205):
+                    if resp.status in (401, 402, 403, 404, 405):
+                        _LOGGER.info(f"{self.vli}__request_command(): '{command}' returned '{resp.status}' status code - wtf!")
                     else:
-                        _LOGGER.warning(f"{self.vli}__request_command(): '{command}' returned unknown status code: {req.status}!")
+                        _LOGGER.warning(f"{self.vli}__request_command(): '{command}' returned unknown status code: {resp.status}!")
                     return False
 
                 response = {}
-                if req.status != 204:
-                    body_text = await req.text()
+                if resp.status != 204:
+                    body_text = await resp.text()
                     if body_text and body_text.strip():
                         try:
                             response = json.loads(body_text)
                         except ValueError:
                             response = {"raw": body_text}
-                await self._local_logging(req, "command", response)
+                await self._local_logging(resp, "command", response)
 
                 _LOGGER.debug(f"{self.vli}__request_command(): '{command}' response: {response}")
 
