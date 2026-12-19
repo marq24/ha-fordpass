@@ -2304,9 +2304,9 @@ class FordpassDataHandler:
 
     async def on_off_guard_mode(data, vehicle, turn_on:bool) -> bool:
         if turn_on:
-            return await vehicle.enable_guard()
+            return await vehicle.set_guard_mode()
         else:
-            return await vehicle.disable_guard()
+            return await vehicle.del_guard_mode()
 
 
     # BUTTON actions
