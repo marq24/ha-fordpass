@@ -126,6 +126,10 @@ class Tag(ApiKey, Enum):
                                      press_fn=FordpassDataHandler.trailer_light_check_disable)
     PRO_POWER_REFRESH       = ApiKey(key="proPowerRefresh",
                                      press_fn=FordpassDataHandler.pro_power_refresh)
+    WALLBOX_REFRESH         = ApiKey(key="wallboxRefresh",
+                                     press_fn=FordpassDataHandler.wallbox_refresh)
+    WALLBOX_RESET           = ApiKey(key="wallboxReset",
+                                     press_fn=FordpassDataHandler.wallbox_reset)
     # OPEN_WINDOWS            = ApiKey(key="openWindows",
     #                                  press_fn=FordpassDataHandler.open_all_windows)
     # CLOSE_WINDOWS           = ApiKey(key="closeWindows",
@@ -174,6 +178,10 @@ class Tag(ApiKey, Enum):
                                  state_fn=FordpassDataHandler.get_trailer_light_check_state,
                                  on_off_fn=FordpassDataHandler.on_off_trailer_light_check)
 
+    WALLBOX_AVAILABILITY = ApiKey(key="wallboxAvailability",
+                                  state_fn=FordpassDataHandler.get_wallbox_availability_state,
+                                  on_off_fn=FordpassDataHandler.set_wallbox_availability)
+
     # SELECTS
     ZONE_LIGHTING       = ApiKey(key="zoneLighting",
                                  state_fn=FordpassDataHandler.get_zone_lighting_state,
@@ -220,6 +228,10 @@ class Tag(ApiKey, Enum):
     GLOBAL_DC_POWER_LIMIT = ApiKey(key="globalDcPowerLimit",
                                      state_fn=FordpassDataHandler.get_global_dc_power_limit_state,
                                      select_fn=FordpassDataHandler.set_global_dc_power_limit)
+
+    WALLBOX_MAX_CHARGE_RATE = ApiKey(key="wallboxMaxChargeRate",
+                                     state_fn=FordpassDataHandler.get_wallbox_max_charge_rate_state,
+                                     select_fn=FordpassDataHandler.set_wallbox_max_charge_rate)
 
     # SENSORS
     ##################################################
@@ -434,6 +446,12 @@ class Tag(ApiKey, Enum):
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="outlet_b_usage_status"))
     PRO_POWER_CABIN_FRUNK_OUTLETS = ApiKey(key="proPowerCabinFrunkOutlets",
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="frunk_outlet_power_output"))
+
+    # Ford Wallbox / Charge Station (api/wallbox/v1)
+    WALLBOX_STATUS      = ApiKey(key="wallboxStatus",
+                                 state_fn=FordpassDataHandler.get_wallbox_state,
+                                 attrs_fn=FordpassDataHandler.get_wallbox_attrs,
+                                 excluded_attrs=frozenset({"chargePoints"}))
 
     # Debug Sensors (Disabled by default)
     EVENTS = ApiKey(key="events",
@@ -1142,6 +1160,13 @@ SENSORS = [
         native_unit_of_measurement=UnitOfPower.WATT,
         has_entity_name=True,
     ),
+    ExtSensorEntityDescription(
+        tag=Tag.WALLBOX_STATUS,
+        key=Tag.WALLBOX_STATUS.key,
+        icon="mdi:ev-station",
+        skip_existence_check=True,
+        has_entity_name=True,
+    ),
 
     # Debug sensors (disabled by default)
     # Tag.EVENTS: {"icon": "mdi:calendar", "api_key": "events", "skip_existence_check": True, "debug": True},
@@ -1217,7 +1242,8 @@ SWITCHES = {
     Tag.RCC_DEFROST_FRONT: {"icon": "mdi:car-defrost-front"},
     Tag.RCC_DEFROST_REAR: {"icon": "mdi:car-defrost-rear"},
 
-    Tag.DEPARTURE_TIMES: {"icon": "mdi:car-clock"}
+    Tag.DEPARTURE_TIMES: {"icon": "mdi:car-clock"},
+    Tag.WALLBOX_AVAILABILITY: {"icon": "mdi:ev-station"},
 }
 
 BUTTONS = [
@@ -1323,6 +1349,20 @@ BUTTONS = [
         key=Tag.PRO_POWER_REFRESH.key,
         icon="mdi:power-plug-outline",
         has_entity_name=True,
+    ),
+    ExtButtonEntityDescription(
+        tag=Tag.WALLBOX_REFRESH,
+        key=Tag.WALLBOX_REFRESH.key,
+        icon="mdi:ev-station",
+        has_entity_name=True,
+    ),
+    ExtButtonEntityDescription(
+        tag=Tag.WALLBOX_RESET,
+        key=Tag.WALLBOX_RESET.key,
+        icon="mdi:restart",
+        has_entity_name=True,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
     ),
     # ExtButtonEntityDescription(
     #     tag=Tag.OPEN_WINDOWS,
@@ -1451,6 +1491,18 @@ NUMBERS = [
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         native_min_value=5,
         native_max_value=48,
+        native_step=1,
+        mode=NumberMode.BOX,
+        has_entity_name=True,
+    ),
+    ExtNumberEntityDescription(
+        tag=Tag.WALLBOX_MAX_CHARGE_RATE,
+        key=Tag.WALLBOX_MAX_CHARGE_RATE.key,
+        skip_existence_check=True,
+        icon="mdi:current-ac",
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        native_min_value=6,
+        native_max_value=80,
         native_step=1,
         mode=NumberMode.BOX,
         has_entity_name=True,

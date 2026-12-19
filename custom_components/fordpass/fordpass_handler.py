@@ -48,6 +48,7 @@ ROOT_ENERGY_TRANSFER_STATUS: Final = "ets"
 ROOT_ENERGY_TRANSFER_LOGS: Final = "etl"
 ROOT_PLUG_AND_CHARGE: Final = "pnc"
 ROOT_OTA_RELEASE_NOTES: Final = "ota"
+ROOT_WALLBOX: Final = "wallbox"
 ROOT_UPDTIME: Final = "updateTime"
 
 MY_UNSUPPORTED: Final = str("Unsupported")
@@ -2513,3 +2514,261 @@ class FordpassDataHandler:
 
     async def pro_power_refresh(coordinator, vehicle):
         await vehicle.ppo_refresh_continuous()
+
+    # ── Ford Wallbox / Charge Station (api/wallbox/v1) ────────────────────
+    @staticmethod
+    def get_wallbox_chargepoints(data) -> list[dict]:
+        """Return merged list of owned + shared Ford Charge Stations (owned first)."""
+        wb = data.get(ROOT_WALLBOX) if isinstance(data, dict) else None
+        if not isinstance(wb, dict):
+            return []
+        cp_root = wb.get("chargepoints")
+        chargepoints: list[dict] = []
+        if isinstance(cp_root, list):
+            for entry in cp_root:
+                if isinstance(entry, dict):
+                    chargepoints.append({**entry, "_shared": False})
+        elif isinstance(cp_root, dict):
+            own = (
+                cp_root.get("ownChargePointDetailsList")
+                or cp_root.get("chargePointDetailsList")
+                or cp_root.get("chargePoints")
+                or []
+            )
+            shared = cp_root.get("sharedChargePointDetailsList") or []
+            if isinstance(own, list):
+                for entry in own:
+                    if isinstance(entry, dict):
+                        chargepoints.append({**entry, "_shared": False})
+            if isinstance(shared, list):
+                for entry in shared:
+                    if isinstance(entry, dict):
+                        chargepoints.append({**entry, "_shared": True})
+        return chargepoints
+
+    @staticmethod
+    def _wallbox_station_id(chargepoint: dict) -> str | None:
+        if not isinstance(chargepoint, dict):
+            return None
+        for key in ("chargingStationId", "chargePointId", "id", "serialNumber", "vendorCode"):
+            val = chargepoint.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+        return None
+
+    @staticmethod
+    def get_primary_wallbox(data) -> dict | None:
+        """Return the primary Ford Charge Station (owned first, else first shared)."""
+        chargepoints = FordpassDataHandler.get_wallbox_chargepoints(data)
+        return chargepoints[0] if chargepoints else None
+
+    @staticmethod
+    def _get_wallbox_detail_status(data, station_id: str | None) -> dict:
+        """Return single-charger /chargepoints/status payload if it matches station_id."""
+        if not station_id:
+            return {}
+        wb = data.get(ROOT_WALLBOX) if isinstance(data, dict) else None
+        if not isinstance(wb, dict):
+            return {}
+        detail = wb.get("detail_status")
+        if not isinstance(detail, dict) or not detail:
+            return {}
+        detail_id = FordpassDataHandler._wallbox_station_id(detail)
+        if detail_id is None or detail_id == station_id:
+            return detail
+        return {}
+
+    @staticmethod
+    def _get_wallbox_status_entry(data, station_id: str | None) -> dict:
+        """Find the live status entry matching station_id in ROOT_WALLBOX['statuses']."""
+        if not station_id:
+            return {}
+        wb = data.get(ROOT_WALLBOX) if isinstance(data, dict) else None
+        if not isinstance(wb, dict):
+            return {}
+        statuses = wb.get("statuses")
+        candidates: list = []
+        if isinstance(statuses, list):
+            candidates = statuses
+        elif isinstance(statuses, dict):
+            for key in (
+                "chargePointLiveStatusList",
+                "chargePointStatusList",
+                "chargePointStatuses",
+                "sharedChargePointStatusList",
+                "statuses",
+                "chargePoints",
+            ):
+                val = statuses.get(key)
+                if isinstance(val, list):
+                    candidates.extend(val)
+            if not candidates and any(
+                k in statuses for k in ("chargingStationId", "chargePointState", "status", "chargePointStatus", "connectionStatus")
+            ):
+                candidates = [statuses]
+
+        for entry in candidates:
+            if not isinstance(entry, dict):
+                continue
+            for id_key in ("chargingStationId", "chargePointId", "id", "serialNumber", "vendorCode"):
+                if entry.get(id_key) == station_id:
+                    return entry
+        return {}
+
+    def get_wallbox_state(data, prev_state=None):
+        """Return live status string for the primary Ford Charge Station."""
+        cp = FordpassDataHandler.get_primary_wallbox(data)
+        if not cp:
+            return MY_UNSUPPORTED
+        station_id = FordpassDataHandler._wallbox_station_id(cp)
+        st = FordpassDataHandler._get_wallbox_status_entry(data, station_id)
+        dt = FordpassDataHandler._get_wallbox_detail_status(data, station_id)
+        for src in (st, dt, cp):
+            for key in ("chargePointState", "status", "chargePointStatus", "connectionStatus", "operationalStatus", "state"):
+                val = src.get(key)
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+        return "unknown"
+
+    def get_wallbox_attrs(data, units: UnitSystem):
+        """Return attributes for the primary Ford Charge Station (plus summary if multiple)."""
+        chargepoints = FordpassDataHandler.get_wallbox_chargepoints(data)
+        if not chargepoints:
+            return {}
+        cp = chargepoints[0]
+        station_id = FordpassDataHandler._wallbox_station_id(cp)
+        st = FordpassDataHandler._get_wallbox_status_entry(data, station_id)
+        dt = FordpassDataHandler._get_wallbox_detail_status(data, station_id)
+
+        attrs: dict = {
+            "chargingStationId": station_id,
+            "shared": bool(cp.get("_shared", False)),
+        }
+        for key in (
+            "nickName",
+            "chargePointName",
+            "name",
+            "serialNumber",
+            "vendorCode",
+            "model",
+            "chargePointModel",
+            "firmwareVersion",
+            "accessControl",
+            "isEnabled",
+            "chargePointState",
+            "maxChargeRate",
+            "chargeLimit",
+        ):
+            if cp.get(key) is not None:
+                attrs[key] = cp.get(key)
+        for src in (dt, st):
+            for key in (
+                "chargePointState",
+                "status",
+                "chargePointStatus",
+                "connectionStatus",
+                "operationalStatus",
+                "isEnabled",
+                "errorCode",
+                "errorDescription",
+                "maxChargeRate",
+                "chargeLimit",
+                "power",
+                "current",
+                "voltage",
+                "energy",
+                "lastUpdated",
+                "updatedAt",
+            ):
+                if src.get(key) is not None:
+                    attrs[key] = src.get(key)
+
+        if len(chargepoints) > 1:
+            summary = []
+            for entry in chargepoints:
+                sid = FordpassDataHandler._wallbox_station_id(entry)
+                est = FordpassDataHandler._get_wallbox_status_entry(data, sid)
+                summary.append({
+                    "chargingStationId": sid,
+                    "name": entry.get("nickName") or entry.get("chargePointName") or entry.get("name"),
+                    "shared": bool(entry.get("_shared", False)),
+                    "status": (
+                        est.get("chargePointState")
+                        or est.get("status")
+                        or est.get("chargePointStatus")
+                        or est.get("connectionStatus")
+                        or entry.get("chargePointState")
+                        or entry.get("status")
+                    ),
+                })
+            attrs["chargePoints"] = summary
+        return attrs
+
+    def get_wallbox_availability_state(data, prev_state=None):
+        """Return True if primary Ford Charge Station is enabled/Operative, False if disabled/Inoperative, else None."""
+        cp = FordpassDataHandler.get_primary_wallbox(data)
+        if not cp:
+            return MY_UNSUPPORTED
+        station_id = FordpassDataHandler._wallbox_station_id(cp)
+        st = FordpassDataHandler._get_wallbox_status_entry(data, station_id)
+        dt = FordpassDataHandler._get_wallbox_detail_status(data, station_id)
+        for src in (st, dt, cp):
+            enabled = src.get("isEnabled")
+            if isinstance(enabled, bool):
+                return enabled
+            op = src.get("operationalStatus") or src.get("availability")
+            if isinstance(op, str):
+                low = op.strip().lower()
+                if low in ("operative", "available", "enabled", "unlocked", "on"):
+                    return True
+                if low in ("inoperative", "unavailable", "disabled", "locked", "off"):
+                    return False
+        return None
+
+    async def set_wallbox_availability(data, vehicle, turn_on: bool) -> bool:
+        cp = FordpassDataHandler.get_primary_wallbox(data)
+        station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None
+        if not station_id:
+            return False
+        return await vehicle.wallbox_set_availability(station_id, turn_on)
+
+    def get_wallbox_max_charge_rate_state(data, prev_state=None):
+        """Return current max charge rate (amps) for the primary Ford Charge Station."""
+        cp = FordpassDataHandler.get_primary_wallbox(data)
+        if not cp:
+            return MY_UNSUPPORTED
+        station_id = FordpassDataHandler._wallbox_station_id(cp)
+        st = FordpassDataHandler._get_wallbox_status_entry(data, station_id)
+        dt = FordpassDataHandler._get_wallbox_detail_status(data, station_id)
+        for src in (st, dt, cp):
+            for key in ("maxChargeRate", "chargeLimit", "maxCurrent", "ampLimit"):
+                val = src.get(key)
+                if val is not None:
+                    try:
+                        return int(round(float(val)))
+                    except (TypeError, ValueError):
+                        continue
+        return None
+
+    async def set_wallbox_max_charge_rate(data, vehicle, target_value: str, current_value) -> bool:
+        if target_value is None:
+            return False
+        cp = FordpassDataHandler.get_primary_wallbox(data)
+        station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None
+        if not station_id:
+            return False
+        try:
+            amps = max(6, min(80, int(round(float(target_value)))))
+        except (TypeError, ValueError):
+            return False
+        return await vehicle.wallbox_set_max_charge_rate(station_id, amps)
+
+    async def wallbox_refresh(coordinator, vehicle) -> bool:
+        return await vehicle.update_wallbox_int(update_coordinator=True)
+
+    async def wallbox_reset(coordinator, vehicle) -> bool:
+        cp = FordpassDataHandler.get_primary_wallbox(coordinator.data)
+        station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None
+        if not station_id:
+            return False
+        return await vehicle.wallbox_reset(station_id)
