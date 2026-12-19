@@ -7,6 +7,9 @@ import random
 import tempfile
 import time
 import traceback
+import base64
+import hashlib
+import uuid
 from asyncio import CancelledError
 from datetime import datetime, timezone
 from numbers import Number
@@ -42,6 +45,8 @@ from .fordpass_handler import (
     ROOT_PREFERRED_CHARGE_TIMES,
     ROOT_ENERGY_TRANSFER_STATUS,
     ROOT_ENERGY_TRANSFER_LOGS,
+    ROOT_PLUG_AND_CHARGE,
+    ROOT_OTA_RELEASE_NOTES,
     ROOT_UPDTIME
 )
 
@@ -388,6 +393,9 @@ class ConnectedFordPassVehicle:
         self._cached_ets_data = {}
         self._energy_transfer_logs_supported = None
         self._cached_etl_data = {}
+        self._plug_and_charge_supported = None
+        self._cached_pnc_data = None
+        self._cached_ota_data = None
 
         # websocket connection related variables
         self._ws_debounced_update_task = None
@@ -449,6 +457,8 @@ class ConnectedFordPassVehicle:
     def clear_data(self):
         self._cached_vehicles_data = None
         self._cached_rcc_data = {}
+        self._cached_pnc_data = {}
+        self._cached_ota_data = {}
         self._data_container = {}
         self._data_container["vin"] = self.vin
 
@@ -651,7 +661,7 @@ class ConnectedFordPassVehicle:
                     _LOGGER.warning(f"{self.vli}__ensure_valid_tokens(): result for new token: ERROR, None or False")
 
         if self.auto_access_token is None or self.auto_expires_at is None:
-            _LOGGER.debug(f"{self.vli}__ensure_valid_tokens(): auto_access_token {_sec_log(self.auto_access_token)}' or auto_expires_at: '{self.auto_expires_at}' is None -> requesting new auto-token")
+            _LOGGER.debug(f"{self.vli}__ensure_valid_tokens(): auto_access_token '{_sec_log(self.auto_access_token)}' or auto_expires_at: '{self.auto_expires_at}' is None -> requesting new auto-token")
             await self.refresh_auto_token_func(prev_token_data)
 
         if self.auto_expires_at and now_time > self.auto_expires_at:
@@ -1681,6 +1691,11 @@ class ConnectedFordPassVehicle:
                                 self._energy_transfer_status_supported = False
                                 self._energy_transfer_logs_supported = True
 
+                            if "plugAndCharge" in nn_capabilities_obj:
+                                self._plug_and_charge_supported = nn_capabilities_obj.none_null_get("plugAndCharge", "").lower() == "display"
+                            else:
+                                self._plug_and_charge_supported = False
+
                             # tripAndChargeLogs is not present in the 'a_vehicle_profile'
                             # if "tripAndChargeLogs" in a_vehicle_profile:
                             #     val = a_vehicle_profile["tripAndChargeLogs"]
@@ -1705,7 +1720,7 @@ class ConnectedFordPassVehicle:
                 _LOGGER.debug(f"{self.vli}_update_others(): request 'remote climate control' data...")
                 self._cached_rcc_data = await self.req_remote_climate()
 
-            if self._cached_rcc_data is not None and len(self._cached_rcc_data) > 0:
+            if self._cached_rcc_data and len(self._cached_rcc_data) > 0:
                 data[ROOT_REMOTE_CLIMATE_CONTROL] = self._cached_rcc_data
 
         # only update energy-status if not present yet
@@ -1714,7 +1729,7 @@ class ConnectedFordPassVehicle:
                 _LOGGER.debug(f"{self.vli}_update_others(): request 'preferred_charge_times' data...")
                 self._cached_pct_data = await self.req_preferred_charge_times()
 
-            if self._cached_pct_data is not None and len(self._cached_pct_data) > 0:
+            if self._cached_pct_data and len(self._cached_pct_data) > 0:
                 data[ROOT_PREFERRED_CHARGE_TIMES] = self._cached_pct_data
 
         if self._energy_transfer_status_supported:
@@ -1722,7 +1737,7 @@ class ConnectedFordPassVehicle:
                 _LOGGER.debug(f"{self.vli}_update_others(): request 'energy_transfer_status' data...")
                 self._cached_ets_data = await self.req_energy_transfer_status()
 
-            if self._cached_ets_data is not None and len(self._cached_ets_data) > 0:
+            if self._cached_ets_data and len(self._cached_ets_data) > 0:
                 data[ROOT_ENERGY_TRANSFER_STATUS] = self._cached_ets_data
 
         # when we are e EV vehicle, then we get the last 20 entries from the energy_transfer_logs
@@ -1731,8 +1746,28 @@ class ConnectedFordPassVehicle:
                 _LOGGER.debug(f"{self.vli}_update_others(): request 'energy_transfer_logs' data...")
                 self._cached_etl_data = await self.req_energy_transfer_logs(num_of_entries=20)
 
-            if self._cached_etl_data is not None and len(self._cached_etl_data) > 0:
+            if self._cached_etl_data and len(self._cached_etl_data) > 0:
                 data[ROOT_ENERGY_TRANSFER_LOGS] = self._cached_etl_data
+
+        # MARQ24: INSTEAD of fetching PNC and OTA-Details data each restart we might like to offer a
+        # service that is able to read this data and provide it to the user "on individual request"
+
+        # Plug & Charge status (EV/PHEV only) - we MUSt find a balanced
+        # update strategy (just loading the data with each restart does
+        # not feel good...)
+        # if self._plug_and_charge_supported:
+        #     if self._cached_pnc_data is None or len(self._cached_pnc_data) == 0:
+        #         _LOGGER.debug(f"{self.vli}_update_others(): request 'pnc_status' data...")
+        #         self._cached_pnc_data = await self.req_plug_and_charge_status()
+        #     if self._cached_pnc_datais and len(self._cached_pnc_datais) > 0:
+        #         data[ROOT_PLUG_AND_CHARGE] = self._cached_pnc_data
+
+        # # OTA software details & release notes (cached once per session)
+        # if self._cached_ota_data is None:
+        #     _LOGGER.debug(f"{self.vli}_update_others(): request 'ota_details' data...")
+        #     self._cached_ota_data = await self.req_ota_details()
+        # if self._cached_ota_data:
+        #     data[ROOT_OTA_RELEASE_NOTES] = self._cached_ota_data
 
         # ok finally store the data in our main data container...
         self._data_container = data
@@ -2604,6 +2639,109 @@ class ConnectedFordPassVehicle:
                 _LOGGER.info(f"{self.vli}req_energy_transfer_logs(): RuntimeError - Session was closed occurred - but a new Session could be generated")
             self._HAS_COM_ERROR = True
             return None
+
+    # ── Plug & Charge (api/paak/auxiliary/v1/pnc/status) ───────────────
+    async def req_plug_and_charge_status(self) -> dict:
+        """Retrieve Plug & Charge contract status (EV/PHEV; optional, non-fatal)."""
+        try:
+            await self.__ensure_valid_tokens()
+            if self._HAS_COM_ERROR or self.access_token is None or not self.vin:
+                return {}
+            headers = {
+                **apiHeaders,
+                "auth-token": self.access_token,
+                "Application-Id": self.app_id,
+                "TraceId": str(uuid.uuid4()), # a TraceId is required - in any other case we hat http 400 BadRequest!
+            }
+
+            payload = {
+                "package_code": "EVPC_PK00200",
+                "vin_hash": base64.b64encode(hashlib.sha256(self.vin.encode("utf-8")).digest()).decode("ascii"),
+            }
+            resp = await self.session.post(
+                f"{FORD_VEHICLE_API}/paak/auxiliary/v1/pnc/status",
+                headers=headers,
+                data=json.dumps(payload),
+                timeout=self.timeout,
+            )
+            _LOGGER.debug(f"{self.vli}REQUEST: {resp.request_info.method} {resp.request_info.url}")
+            if resp.status == 200:
+                result = await resp.json()
+                await self._local_logging(resp, "pnc", result)
+                return result if isinstance(result, dict) else {}
+
+            self._plug_and_charge_supported = False
+            _LOGGER.debug(f"{self.vli}req_pnc_status(): status_code={resp.status} (treating as unsupported)")
+            return {}
+
+        except BaseException as e:
+            await self.__check_for_closed_session(e)
+            _LOGGER.debug(f"{self.vli}req_pnc_status(): ignored error -> {type(e).__name__} - {e}")
+            return {}
+
+    # ── OTA software update details & release notes ────────────────────
+    async def req_ota_details(self) -> dict:
+        """Retrieve mmota/v2 details and expvsureleasenotes/v2 release notes (optional, non-fatal)."""
+        try:
+            await self.__ensure_valid_tokens()
+            if self._HAS_COM_ERROR or self.access_token is None or not self.vin:
+                return {}
+
+            headers = {
+                **apiHeaders,
+                "auth-token": self.access_token,
+                "Application-Id": self.app_id,
+                "countryCode": self.countrycode,
+                "locale": self.locale_code,
+            }
+            ota_bundle: dict = {}
+
+            resp_details = await self.session.get(
+                f"{FORD_VEHICLE_API}/mmota/v2/details",
+                params={"vin": self.vin},
+                headers=headers,
+                timeout=self.timeout,
+            )
+            _LOGGER.debug(f"{self.vli}REQUEST: {resp_details.request_info.method} {resp_details.request_info.url}")
+            if resp_details.status == 200:
+                details_json = await resp_details.json()
+                await self._local_logging(resp_details, "ota_details", details_json)
+                if isinstance(details_json, dict) and details_json:
+                    ota_bundle["details"] = details_json
+
+            # the releaseNotesUrl MUST BE extracted from a ws response!
+            # events.customEvents.unified-user-interface-update-info-event
+            try:
+                str_value = self._data_container.get(ROOT_EVENTS, {}).get("customEvents", {}).get("unified-user-interface-update-info-event").get("oemData", {}).get("payload",{}).get("stringValue", None)
+                if str_value:
+                    ui_update_info_obj = json.loads(str_value)
+                    if ui_update_info_obj.get("alertType", "").upper() == "UPDATEINFOALERT":
+                        alert_info_obj = ui_update_info_obj.get("alertInfo", {})
+                        if "updateInfos" in alert_info_obj and len(alert_info_obj["updateInfos"]) > 0:
+                            # we just take the first entry of the array for now...
+                            if len(alert_info_obj["updateInfos"]) > 1:
+                                _LOGGER.info(f"{self.vli}req_ota_details there is more then one entry in the 'updateInfos' - so we might miss some info?!")
+
+                            # but let's move on - this is already some heavy lifting...
+                            headers["releaseNotesUrl"] = alert_info_obj["updateInfos"][0]["updateInfoUrl"]
+                            resp_notes = await self.session.get(
+                                f"{FORD_VEHICLE_API}/expvsureleasenotes/v2/details",
+                                headers=headers,
+                                timeout=self.timeout,
+                            )
+                            _LOGGER.debug(f"{self.vli}REQUEST: {resp_notes.request_info.method} {resp_notes.request_info.url}")
+                            if resp_notes.status == 200:
+                                notes_json = await resp_notes.json()
+                                await self._local_logging(resp_notes, "ota_release_notes", notes_json)
+                                if isinstance(notes_json, dict) and notes_json:
+                                    ota_bundle["releaseNotes"] = notes_json
+            except BaseException as e:
+                _LOGGER.debug(f"{self.vli}req_ota_details(): ignored error reading notes -> {type(e).__name__} - {e}")
+            return ota_bundle
+        except BaseException as e:
+            await self.__check_for_closed_session(e)
+            _LOGGER.debug(f"{self.vli}req_ota_details(): ignored error -> {type(e).__name__} - {e}")
+            return {}
 
     # ***********************************************************
     # ***********************************************************

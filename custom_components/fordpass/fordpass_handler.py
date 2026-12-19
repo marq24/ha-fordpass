@@ -46,6 +46,8 @@ ROOT_REMOTE_CLIMATE_CONTROL: Final = "rcc"
 ROOT_PREFERRED_CHARGE_TIMES: Final = "pct"
 ROOT_ENERGY_TRANSFER_STATUS: Final = "ets"
 ROOT_ENERGY_TRANSFER_LOGS: Final = "etl"
+ROOT_PLUG_AND_CHARGE: Final = "pnc"
+ROOT_OTA_RELEASE_NOTES: Final = "ota"
 ROOT_UPDTIME: Final = "updateTime"
 
 MY_UNSUPPORTED: Final = str("Unsupported")
@@ -376,6 +378,7 @@ class FordpassDataHandler:
             return float(val)
         return None
 
+
     # ALARM attributes
     def get_alarm_attrs(data, units:UnitSystem):
         alarm_data = FordpassDataHandler.get_metrics_dict(data, "alarmStatus")
@@ -389,6 +392,7 @@ class FordpassDataHandler:
             if val != MY_UNSUPPORTED:
                 attrs["panicAlarmStatus"] = val
         return attrs or None
+
 
     # DOOR_LOCK state
     def get_door_lock_state(data, prev_state=None):
@@ -1087,6 +1091,46 @@ class FordpassDataHandler:
             else:
                 return "UNKNOWN"
         return val
+
+
+    # PLUG_AND_CHARGE (Plug & Charge) state + attributes
+    def get_pnc_state(data, prev_state=None):
+        pnc_data = data.get(ROOT_PLUG_AND_CHARGE) if isinstance(data, dict) else None
+        if not isinstance(pnc_data, dict):
+            return MY_UNSUPPORTED
+        payloads = pnc_data.get("payloads_status")
+        if not isinstance(payloads, list) or len(payloads) == 0:
+            return MY_UNSUPPORTED
+        active = any(
+            isinstance(entry, dict) and str(entry.get("status_code", "")).upper() == "PNC_ACTIVE"
+            for entry in payloads
+        )
+        return "active" if active else "inactive"
+
+    def get_pnc_attrs(data, units):
+        pnc_data = data.get(ROOT_PLUG_AND_CHARGE) if isinstance(data, dict) else None
+        if not isinstance(pnc_data, dict):
+            return {}
+        payloads = pnc_data.get("payloads_status")
+        if not isinstance(payloads, list):
+            return {}
+        contracts = []
+        active_count = 0
+        for entry in payloads:
+            if not isinstance(entry, dict):
+                continue
+            status_code = entry.get("status_code")
+            if str(status_code or "").upper() == "PNC_ACTIVE":
+                active_count += 1
+            contracts.append({
+                "status": status_code,
+                "provider": entry.get("provider_metadata"),
+            })
+        return {
+            "activeContracts": active_count,
+            "totalContracts": len(contracts),
+            "contracts": contracts,
+        }
 
 
     # ZONE_LIGHTING state + attributes
@@ -1949,6 +1993,62 @@ class FordpassDataHandler:
             "weeklySchedule": weekly_schedule,
         }
 
+
+    # OTA_RELEASE_NOTES (OTA details & release notes) state + attributes
+    def get_ota_release_notes_state(data, prev_state=None):
+        ota_data = data.get(ROOT_OTA_RELEASE_NOTES) if isinstance(data, dict) else None
+        if not isinstance(ota_data, dict) or len(ota_data) == 0:
+            return MY_UNSUPPORTED
+
+        details = ota_data.get("details") if isinstance(ota_data.get("details"), dict) else {}
+        notes = ota_data.get("releaseNotes") if isinstance(ota_data.get("releaseNotes"), dict) else {}
+
+        # Prefer the latest release version/title when available (kept within HA 255-char limit)
+        for key in ("releaseVersion", "version", "swVersion", "title", "releaseTitle", "name"):
+            val = notes.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()[:200]
+
+        for list_key in ("releaseNotes", "items", "updates", "vsuReleaseNotes"):
+            entries = notes.get(list_key)
+            if isinstance(entries, list) and len(entries) > 0 and isinstance(entries[0], dict):
+                first = entries[0]
+                for key in ("releaseVersion", "version", "title", "name", "id"):
+                    val = first.get(key)
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()[:200]
+
+        alerts = details.get("mmotaAlertsDetails")
+        if isinstance(alerts, list) and len(alerts) > 0:
+            return "update_available"
+
+        tapps = details.get("tappsData")
+        if isinstance(tapps, dict) and len(tapps) > 0:
+            return "up_to_date"
+
+        return MY_UNSUPPORTED
+
+    def get_ota_release_notes_attrs(data, units):
+        ota_data = data.get(ROOT_OTA_RELEASE_NOTES) if isinstance(data, dict) else None
+        if not isinstance(ota_data, dict):
+            return {}
+        details = ota_data.get("details") if isinstance(ota_data.get("details"), dict) else {}
+        notes = ota_data.get("releaseNotes") if isinstance(ota_data.get("releaseNotes"), dict) else {}
+        tapps = details.get("tappsData") if isinstance(details.get("tappsData"), dict) else {}
+        alerts = details.get("mmotaAlertsDetails")
+        attrs = {}
+        if tapps:
+            attrs["autoUpdate"] = tapps.get("asuSettingsState")
+            attrs["scheduleType"] = tapps.get("scheduleType")
+            attrs["inhibitStatus"] = tapps.get("inhibitStatus")
+        if isinstance(alerts, list):
+            attrs["pendingAlerts"] = len(alerts)
+        if notes:
+            attrs["releaseNotes"] = notes
+        return attrs
+
+
+    # VEH image...
     def get_vehicle_image_url(data, prev_state=None):
         veh_obj = FordpassDataHandler.get_vehicle(data)
         if veh_obj:

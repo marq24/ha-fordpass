@@ -409,6 +409,15 @@ class Tag(ApiKey, Enum):
                                  state_fn=FordpassDataHandler.get_ota_readiness_state,
                                  attrs_fn=FordpassDataHandler.get_ota_readiness_attrs)
 
+    OTA_RELEASE_NOTES   = ApiKey(key="otaReleaseNotes",
+                                 state_fn=FordpassDataHandler.get_ota_release_notes_state,
+                                 attrs_fn=FordpassDataHandler.get_ota_release_notes_attrs,
+                                 excluded_attrs=frozenset({"releaseNotes"}))
+
+    PLUG_AND_CHARGE     = ApiKey(key="plugAndCharge",
+                                 state_fn=FordpassDataHandler.get_pnc_state,
+                                 attrs_fn=FordpassDataHandler.get_pnc_attrs)
+
     # state/attrs are not used - this tag is backed by a dedicated stateful sensor class
     # (FordPassFirmwareUpdateHistorySensor) that accumulates completed updates across coordinator
     # refreshes and persists them via RestoreEntity, since Ford does not expose a history list for this
@@ -491,7 +500,9 @@ EV_ONLY_TAGS: Final = [
     Tag.ELVEH_TARGET_CHARGE_ALT1,
     Tag.ELVEH_TARGET_CHARGE_ALT2,
     Tag.LAST_ENERGY_CONSUMED,
-    Tag.LAST_ENERGY_TRANSFER_LOG_ENTRY
+    Tag.LAST_ENERGY_TRANSFER_LOG_ENTRY,
+#    Tag.OTA_RELEASE_NOTES, # currently not be added
+#    Tag.PLUG_AND_CHARGE # currently not be added because update strategy unclear / and only display value (right now)
 ]
 
 RCC_TAGS: Final = [
@@ -1071,6 +1082,22 @@ SENSORS = [
         skip_existence_check=True,
         has_entity_name=True,
         entity_category=EntityCategory.DIAGNOSTIC
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.OTA_RELEASE_NOTES,
+        key=Tag.OTA_RELEASE_NOTES.key,
+        icon="mdi:text-box-check-outline",
+        has_entity_name=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
+    ExtSensorEntityDescription(
+        tag=Tag.PLUG_AND_CHARGE,
+        key=Tag.PLUG_AND_CHARGE.key,
+        icon="mdi:ev-plug-type2",
+        has_entity_name=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
 
     # Pro Power Onboard
