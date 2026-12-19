@@ -56,10 +56,12 @@ INTEGRATION_INIT: Final = "INTG_INIT"
 #     "Accept-Encoding": "gzip, deflate, br",
 # }
 
+# FordPass app 6.20.0+ (verified again in 6.27.0) sends "okhttp/5.3.2" -
+# keep the User-Agent aligned with the current app fingerprint
 defaultHeadersDec2025 = {
     "Accept-Encoding": "gzip",
     "Connection": "keep-alive",
-    "User-Agent": "okhttp/4.12.0",
+    "User-Agent": "okhttp/5.3.2",
 }
 
 apiHeaders = {
@@ -81,7 +83,7 @@ loginHeadersOct2025 = {
     "Accept-Encoding": "gzip",
     "Connection": "keep-alive",
     "Content-Type": "application/x-www-form-urlencoded",
-    "User-Agent": "okhttp/4.12.0",
+    "User-Agent": "okhttp/5.3.2",
     #"Host": "login.ford.com" # looks like that this info is not required (which makes my life easier)
 }
 
@@ -96,8 +98,11 @@ AUTONOMIC_ACCOUNT_URL: Final = "https://accounts.autonomic.ai/v1"
 #FORD_LOGIN_URL: Final = "https://login.ford.com"
 FORD_FOUNDATIONAL_API: Final = "https://api.foundational.ford.com/api"
 FORD_VEHICLE_API: Final = "https://api.vehicle.ford.com/api"
-FORD_MPS: Final = "https://api.mps.ford.com"
-FORD_MPS_API: Final = f"{FORD_MPS}/api"
+# api.mps.ford.com is not referenced by the FordPass app anymore (checked in
+# app releases up to 6.27.0 - only a stale certificate pin remained) - so we
+# do not use it for any request anymore
+#FORD_MPS: Final = "https://api.mps.ford.com"
+#FORD_MPS_API: Final = f"{FORD_MPS}/api"
 ERROR: Final = "ERROR"
 
 START_CHARGE_KEY:Final      = "START_CHARGE"
@@ -839,8 +844,7 @@ class ConnectedFordPassVehicle:
             try:
                 _LOGGER.debug(f"{self.vli}_request_auto_token()")
                 headers = {
-                    "accept": "*/*",
-                    "content-type": "application/x-www-form-urlencoded"
+                    **loginHeadersOct2025,
                 }
 
                 # to be able to refresh the auto token, we need the (main/ford) refresh_token...
@@ -2831,7 +2835,7 @@ class ConnectedFordPassVehicle:
 
         return result
 
-    # ── Guard mode (Ford MPS API, not Autonomic) ──────────────────────
+    # ── Guard mode (api.vehicle.ford.com, not Autonomic/MPS) ─────────
     async def get_guard_mode(self):
         """Retrieve guard mode session status."""
         # for MARQ24 this just returns
@@ -3070,24 +3074,35 @@ class ConnectedFordPassVehicle:
             if include_xvin_in_header:
                 headers["X-Vin"] = self.vin
 
+            command_url = None
             request_type = None
             check_command = None
+            # Zone lighting endpoints as shipped by the FordPass app 6.27.0
+            # (NgsdnVehicleService, host api.vehicle.ford.com):
+            #   PUT    /api/vehicles/{vin}/zonelightingactivation/   -> activateZoneLighting
+            #   DELETE /api/vehicles/{vin}/zonelightingactivation/   -> deactivateZoneLighting
+            #   PUT    /api/vehicles/{vin}/{zonetype}/zonelighting/ -> turnOnZone (zone mode)
+            #   DELETE /api/vehicles/{vin}/{zonetype}/zonelighting/ -> turnOffZone
+            #   GET    /api/vehicles/{vin}/zonelightingactivation/{commandId}/ -> request status
+            # The app puts the VIN in the path - no request body is needed anymore.
+            # (the old api.mps.ford.com/vehicles/vpfi/* paths are not used by any
+            # recent app release anymore)
             if command == "turnZoneLightsOff":
                 request_type = "DELETE"
-                command_url = f"{FORD_MPS}/vehicles/vpfi/zonelightingactivation"
-                post_data = {"vin": self.vin}
+                command_url = f"{FORD_VEHICLE_API}/vehicles/{self.vin}/zonelightingactivation/"
+                post_data = None
 
             elif command == "turnZoneLightsOn":
                 request_type = "PUT"
-                command_url = f"{FORD_MPS}/vehicles/vpfi/zonelightingactivation"
-                post_data = {"vin": self.vin}
+                command_url = f"{FORD_VEHICLE_API}/vehicles/{self.vin}/zonelightingactivation/"
+                post_data = None
 
             elif command == "setZoneLightsMode":
                 # if we can't get the target mode, we assume the default mode '0' (= ALL)
                 target_zone = post_data.get("zone", "0")
                 request_type = "PUT"
-                command_url = f"{FORD_MPS}/vehicles/vpfi/{target_zone}/zonelightingzone"
-                post_data = {"vin": self.vin}
+                command_url = f"{FORD_VEHICLE_API}/vehicles/{self.vin}/{target_zone}/zonelighting/"
+                post_data = None
 
             # remote climate control stuff...
             elif command == "setRemoteClimateControl":
@@ -3103,8 +3118,11 @@ class ConnectedFordPassVehicle:
                 check_command = "publishProfilePreferencesR2"
 
             # guard-mode stuff...
+            # FordPass app 6.10.0 → 6.27.0 always calls the gmfi session endpoint on
+            # api.vehicle.ford.com (GuardModeService: GET/PUT/DELETE /api/gmfi/v1/session) -
+            # api.mps.ford.com is NOT referenced by any app version anymore.
             elif command.endswith("GuardMode"):
-                command_url = f"{FORD_MPS_API}/gmfi/v1/session"
+                command_url = f"{FORD_VEHICLE_API}/gmfi/v1/session"
                 if command == "getGuardMode":
                     request_type = "GET"
                 if command == "setGuardMode":
@@ -3157,8 +3175,15 @@ class ConnectedFordPassVehicle:
                         _LOGGER.warning(f"{self.vli}__request_command(): '{command}' returned unknown status code: {req.status}!")
                     return False
 
-                response = await req.json()
-                await self._local_logging(req,"command", response)
+                response = {}
+                if req.status != 204:
+                    body_text = await req.text()
+                    if body_text and body_text.strip():
+                        try:
+                            response = json.loads(body_text)
+                        except ValueError:
+                            response = {"raw": body_text}
+                await self._local_logging(req, "command", response)
 
                 _LOGGER.debug(f"{self.vli}__request_command(): '{command}' response: {response}")
 
