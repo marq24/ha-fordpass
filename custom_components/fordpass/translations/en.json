@@ -285,6 +285,8 @@
             "trailerlightcheckon":  {"name": "Trailer Light Check: ON"},
             "trailerlightcheckoff": {"name": "Trailer Light Check: OFF"},
             "propowerrefresh":      {"name": "Pro Power Onboard: Refresh"},
+            "wallboxrefresh":       {"name": "Wallbox: Refresh"},
+            "wallboxreset":         {"name": "Wallbox: Soft Reset"},
             "openwindows":          {"name": "Open All Windows"},
             "closewindows":         {"name": "Close All Windows"},
             "eltupdate":            {"name": "EnergyTransferLog Update"}
@@ -300,14 +302,16 @@
             "rccdefrostrear":           {"name": "RC (❄|☀): Rear Defrost [RemoteControl]"},
             "rccdefrostfront":          {"name": "RC (❄|☀): Heated Windshield [RemoteControl]"},
             "rccsteeringwheel":         {"name": "RC (❄|☀): Steering Wheel Heating [RemoteControl]"},
-            "departuretimes":           {"name": "Departure Times"}
+            "departuretimes":           {"name": "Departure Times"},
+            "wallboxavailability":      {"name": "Wallbox: Availability"}
         },
         "number": {
             "rcctemperature":       {"name": "RC (❄|☀): Climate Temperature [RemoteControl]"},
             "elvehtargetcharge":    {"name": "Target charge level"},
             "globaltargetsoc":      {"name": "General: Target charge level"},
             "globalaccurrentlimit": {"name": "AC Current Limit"},
-            "globaldcpowerlimit":   {"name": "DC Power Limit"}
+            "globaldcpowerlimit":   {"name": "DC Power Limit"},
+            "wallboxmaxchargerate": {"name": "Wallbox: Max Charge Rate"}
         },
         "sensor": {
             "odometer":                 {"name": "Odometer"},
@@ -376,6 +380,7 @@
             "propowerbedoutleta":       {"name": "Pro Power Onboard Bed Outlet A"},
             "propowerbedoutletb":       {"name": "Pro Power Onboard Bed Outlet B"},
             "propowercabinfrunkoutlets": {"name": "Pro Power Onboard Cabin & Frunk Outlets"},
+            "wallboxstatus":            {"name": "Wallbox: Status"},
 
             "batteryvoltage":           {"name": "Battery Voltage (12V)"},
             "batteryloadstatus":        {"name": "Battery Load Status (12V)"},

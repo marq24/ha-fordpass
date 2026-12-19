@@ -14,6 +14,8 @@ TO_REDACT = {
     "VIN",
     "vehicleId",
     "deviceId",
+    "chargingStationId",
+    "serialNumber",
     "vehicleImage",
     "address",
     "location"

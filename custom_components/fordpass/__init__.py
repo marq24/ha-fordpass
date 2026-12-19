@@ -600,6 +600,13 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                 Tag.PRO_POWER_CABIN_FRUNK_OUTLETS,
                 Tag.PRO_POWER_REFRESH,
             ],
+            "WALLBOX": [
+                Tag.WALLBOX_STATUS,
+                Tag.WALLBOX_AVAILABILITY,
+                Tag.WALLBOX_MAX_CHARGE_RATE,
+                Tag.WALLBOX_REFRESH,
+                Tag.WALLBOX_RESET,
+            ],
             "ALARM": [Tag.ALARM],
             "GEARLEVERPOSITION": [Tag.GEARLEVERPOSITION],
             "AUTO_UPDATES": [Tag.AUTO_UPDATES],
@@ -968,6 +975,9 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
             if ROOT_METRICS in self.data:
                 self._supports_AUTO_UPDATES = Tag.AUTO_UPDATES.get_state(self.data) != MY_UNSUPPORTED
                 _LOGGER.debug(f"{self.vli}AutoUpdates supported: {self._supports_AUTO_UPDATES}")
+
+            self._supports_WALLBOX = len(FordpassDataHandler.get_wallbox_chargepoints(self.data)) > 0
+            _LOGGER.debug(f"{self.vli}Wallbox supported: {self._supports_WALLBOX}")
 
         else:
             _LOGGER.warning(f"{self.vli}DATA is NONE!!! - {self.data}")
