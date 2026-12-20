@@ -198,14 +198,23 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
 
     # We have successfully requested the garage data for the user (with all available vehicles)
     vehicle_is_active = False
+    user_authorized = False
+    user_auth_status = "unknown-user-auth-status"
     for a_vehicle in user_garage_data:
         if vin == a_vehicle.get("vin", "vin-unknown"):
             _LOGGER.debug(f"Found the vehicle with VIN: {vin} in the initial requested garage data - so let's continue with the init sequence")
             vehicle_is_active = True
+            user_auth_status = a_vehicle.get("userAuthStatus", "unknown")
+            user_authorized = "AUTHORIZED" == user_auth_status.strip().upper()
+            if not user_authorized:
+                _LOGGER.warning(f"User is not marked as 'Authorized' -> 'userAuthStatus' is '{user_auth_status}'")
             break
 
     if not vehicle_is_active:
         raise ConfigEntryNotReady(lang_map["coord_no_vehicle_data"])
+
+    if not user_authorized:
+        raise ConfigEntryNotReady(f"{lang_map["coord_user_not_authorized"]} {user_auth_status}")
 
     # so VIN is still available in our initial garage data... so we should start the websocket connection...
     # and once that is established, we do the rest!
