@@ -1688,20 +1688,27 @@ class ConnectedFordPassVehicle:
                             if "showEVBatteryLevel" in nn_capabilities_obj:
                                 self._preferred_charge_times_supported = nn_capabilities_obj.none_null_get("showEVBatteryLevel", False)
                                 #self._energy_transfer_status_supported = a_vehicle_profile["showEVBatteryLevel"]
-
                                 # I would like to have a more specific check here...
                                 self._energy_transfer_logs_supported = nn_capabilities_obj.none_null_get("showEVBatteryLevel", False)
-                                self._wallbox_supported = nn_capabilities_obj.none_null_get("showEVBatteryLevel", False)
                             else:
                                 self._preferred_charge_times_supported = False
                                 self._energy_transfer_status_supported = False
-                                self._energy_transfer_logs_supported = True
-                                self._wallbox_supported = False
+                                self._energy_transfer_logs_supported = False
 
                             if "plugAndCharge" in nn_capabilities_obj:
                                 self._plug_and_charge_supported = nn_capabilities_obj.none_null_get("plugAndCharge", "").lower() == "display"
                             else:
                                 self._plug_and_charge_supported = False
+
+                            # 2026/12/20 bapirex-TODx:
+                            # this is for sure not the right CHECK in order to verify if the integration should
+                            # provide 'wallbox' functionality - so I do hardcode this to FALSE
+                            # @aminorjourney | @SquidBytes if you would like to temper with the current code
+                            # HERE is your starting point (of course you must either hardcode this to True for
+                            # testing - or (way more appriciated) find an attribute which indicates the Ford app
+                            # to show the additional controls.
+                            # self._wallbox_supported = nn_capabilities_obj.none_null_get("showEVBatteryLevel", False)
+                            self._wallbox_supported = False
 
                             # tripAndChargeLogs is not present in the 'a_vehicle_profile'
                             # if "tripAndChargeLogs" in a_vehicle_profile:
@@ -1757,6 +1764,8 @@ class ConnectedFordPassVehicle:
                 data[ROOT_ENERGY_TRANSFER_LOGS] = self._cached_etl_data
 
         # Ford Wallbox / Charge Station (EV/PHEV only; disables itself if no chargers linked)
+        # MARQ24: -> self._wallbox_supported will be hardcoded to False till a human will
+        # review the current wallbox implementation code...
         if self._wallbox_supported:
             if self._cached_wallbox_data is None:
                 _LOGGER.debug(f"{self.vli}_update_others(): request 'wallbox' data...")
@@ -2675,6 +2684,7 @@ class ConnectedFordPassVehicle:
             self._HAS_COM_ERROR = True
             return None
 
+
     # ── Plug & Charge (api/paak/auxiliary/v1/pnc/status) ───────────────
     async def req_plug_and_charge_status(self) -> dict:
         """Retrieve Plug & Charge contract status (EV/PHEV; optional, non-fatal)."""
@@ -2713,6 +2723,7 @@ class ConnectedFordPassVehicle:
             await self.__check_for_closed_session(e)
             _LOGGER.debug(f"{self.vli}req_pnc_status(): ignored error -> {type(e).__name__} - {e}")
             return {}
+
 
     # ── OTA software update details & release notes ────────────────────
     async def req_ota_details(self) -> dict:
@@ -2778,6 +2789,7 @@ class ConnectedFordPassVehicle:
             _LOGGER.debug(f"{self.vli}req_ota_details(): ignored error -> {type(e).__name__} - {e}")
             return {}
 
+
     # ── Ford Wallbox / Charge Station (api/wallbox/v1) ─────────────────
     async def req_wallbox_data(self) -> dict:
         """Retrieve owned + shared Ford Charge Stations and live statuses (optional, non-fatal)."""
@@ -2786,25 +2798,27 @@ class ConnectedFordPassVehicle:
             if self._HAS_COM_ERROR or self.access_token is None:
                 return {}
 
+            # PART I
             headers = {
                 **apiHeaders,
                 "auth-token": self.access_token,
                 "Application-Id": self.app_id,
-                "countryCode": self.countrycode,
-                "locale": self.locale_code,
+                #"countryCode": self.countrycode, # marq24: I don't think the data is language dependant...
+                #"locale": self.locale_code,
             }
-            resp_cp = await self.session.get(
+            response_chargepoints = await self.session.get(
                 f"{FORD_WALLBOX_API}/users/chargepoints",
                 headers=headers,
                 timeout=self.timeout,
             )
-            _LOGGER.debug(f"{self.vli}REQUEST: {resp_cp.request_info.method} {resp_cp.request_info.url}")
-            if resp_cp.status != 200:
-                _LOGGER.debug(f"{self.vli}req_wallbox_data(): chargepoints status_code={resp_cp.status}")
+            _LOGGER.debug(f"{self.vli}REQUEST: {response_chargepoints.request_info.method} {response_chargepoints.request_info.url}")
+            if response_chargepoints.status != 200:
+                _LOGGER.debug(f"{self.vli}req_wallbox_data(): chargepoints status_code={response_chargepoints.status}")
                 return {}
 
-            chargepoints = await resp_cp.json()
-            await self._local_logging(resp_cp, "wallbox_chargepoints", chargepoints)
+
+            chargepoints = await response_chargepoints.json()
+            await self._local_logging(response_chargepoints, "wallbox_chargepoints", chargepoints)
 
             all_chargers: list[dict] = []
             if isinstance(chargepoints, list):
@@ -2825,24 +2839,30 @@ class ConnectedFordPassVehicle:
             if not all_chargers:
                 return {}
 
+            # PART II
             statuses = {}
-            resp_st = await self.session.get(
+            response_status = await self.session.get(
                 f"{FORD_WALLBOX_API}/users/status/chargepoints",
                 headers=headers,
                 timeout=self.timeout,
             )
-            _LOGGER.debug(f"{self.vli}REQUEST: {resp_st.request_info.method} {resp_st.request_info.url}")
-            if resp_st.status == 200:
-                statuses = await resp_st.json()
-                await self._local_logging(resp_st, "wallbox_statuses", statuses)
+            _LOGGER.debug(f"{self.vli}REQUEST: {response_status.request_info.method} {response_status.request_info.url}")
+            if response_status.status == 200:
+                statuses = await response_status.json()
+                await self._local_logging(response_status, "wallbox_statuses", statuses)
 
-            detail_status = {}
+            # PART III
+            # marq24: WHAT qualifies an *id to become primary? - What should be the
+            # logic - this does not make sense to me!
+            # IMHO the code must FETCH for every 'ID' the 'chargepoints/status'
             primary_id = None
             for id_key in ("chargingStationId", "chargePointId", "id"):
                 val = all_chargers[0].get(id_key)
                 if isinstance(val, str) and val.strip():
                     primary_id = val.strip()
                     break
+
+            detail_status = {}
             if primary_id:
                 try:
                     resp_detail = await self.session.get(
@@ -2864,15 +2884,43 @@ class ConnectedFordPassVehicle:
                 "statuses": statuses,
                 "detail_status": detail_status,
             }
+
         except BaseException as e:
             await self.__check_for_closed_session(e)
             _LOGGER.debug(f"{self.vli}req_wallbox_data(): ignored error -> {type(e).__name__} - {e}")
             return {}
 
-    async def _poll_wallbox_command_status(
-        self, headers: dict, station_id: str, command_id: str, command_type: str,
-        max_attempts: int = 5, poll_interval_s: float = 3.0,
-    ) -> bool:
+    async def wallbox_set_availability(self, station_id: str, operative: bool) -> bool:
+        """Enable (Operative) or disable/lock (Inoperative) a Ford Wallbox."""
+        return await self.wallbox_ocpp_command(
+            station_id,
+            "ChangeAvailability",
+            {"operationalStatus": "Operative" if operative else "Inoperative"},
+        )
+
+    async def wallbox_set_max_charge_rate(self, station_id: str, amps: int) -> bool:
+        """Set max charge current (amps) via OCPP SetChargingProfile."""
+        return await self.wallbox_ocpp_command(
+            station_id,
+            "SetChargingProfile",
+            {"chargeLimit": int(amps)},
+        )
+
+    async def wallbox_reset(self, station_id: str, reset_type: str = "OnIdle") -> bool:
+        """Send soft Reset command to a Ford Wallbox."""
+        return await self.wallbox_ocpp_command(
+            station_id,
+            "Reset",
+            {"resetType": reset_type},
+        )
+
+    # 2026/12/20 bapirex-TODx:
+    # MARQ24: I dislike the additional `poll...command_status' implementation
+    # since it does not try to share anything with existing poll status
+    # implementations (but MIGHT be, that there is no other way, when the
+    # status of the wallbox command will not be submitted somehow via the
+    # WebSocket communication channel)
+    async def _poll_wallbox_command_status(self, headers: dict, station_id: str, command_id: str, command_type: str, max_attempts: int = 5, poll_interval_s: float = 3.0,) -> bool:
         """Poll POST /chargepoints/commandStatus until OCPP command finishes."""
         payload = {
             "commandId": command_id,
@@ -2950,7 +2998,12 @@ class ConnectedFordPassVehicle:
                 cmd_ok = True
                 if isinstance(cmd_id, str) and cmd_id.strip():
                     cmd_ok = await self._poll_wallbox_command_status(headers, station_id, cmd_id.strip(), ocpp_command_type)
+
+                # 2026/12/20 bapirex-TODx: well - updating all data of all wallboxes after a
+                # command was successfully processed -> WE should KNOW the Wallbox ID that was affected and
+                # ONLY update that content
                 await self.update_wallbox_int(update_coordinator=True)
+
                 return cmd_ok
             _LOGGER.info(f"{self.vli}wallbox_ocpp_command('{ocpp_command_type}'): status_code={resp.status}")
             return False
@@ -2959,29 +3012,6 @@ class ConnectedFordPassVehicle:
             _LOGGER.warning(f"{self.vli}wallbox_ocpp_command('{ocpp_command_type}') failed: {type(e).__name__} - {e}")
             return False
 
-    async def wallbox_set_availability(self, station_id: str, operative: bool) -> bool:
-        """Enable (Operative) or disable/lock (Inoperative) a Ford Wallbox."""
-        return await self.wallbox_ocpp_command(
-            station_id,
-            "ChangeAvailability",
-            {"operationalStatus": "Operative" if operative else "Inoperative"},
-        )
-
-    async def wallbox_set_max_charge_rate(self, station_id: str, amps: int) -> bool:
-        """Set max charge current (amps) via OCPP SetChargingProfile."""
-        return await self.wallbox_ocpp_command(
-            station_id,
-            "SetChargingProfile",
-            {"chargeLimit": int(amps)},
-        )
-
-    async def wallbox_reset(self, station_id: str, reset_type: str = "OnIdle") -> bool:
-        """Send soft Reset command to a Ford Wallbox."""
-        return await self.wallbox_ocpp_command(
-            station_id,
-            "Reset",
-            {"resetType": reset_type},
-        )
 
     # ***********************************************************
     # ***********************************************************

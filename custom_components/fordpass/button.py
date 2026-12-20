@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import FordPassEntity, FordPassDataUpdateCoordinator, MY_UNSUPPORTED
 from .const import DOMAIN
 from .const_shared import COORDINATOR_KEY, REMOTE_START_STATE_ACTIVE
-from .const_tags import BUTTONS, Tag, ExtButtonEntityDescription
+from .const_tags import BUTTONS, BUTTONS_PER_WALLBOX, Tag, ExtButtonEntityDescription
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +37,21 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
         button = FordpassButton(coordinator, a_entity_description)
         entities.append(button)
 
+    for a_wallbox in coordinator.wallboxes.values():
+        a_wb_id = a_wallbox.get("id", None)
+        if a_wb_id is None or len(a_wb_id) == 0:
+            continue
+
+        for a_entity_description in BUTTONS_PER_WALLBOX:
+            a_entity_description: ExtButtonEntityDescription
+            if not coordinator.tag_supported_by_vehicle(a_entity_description.tag):
+                _LOGGER.debug(f"{coordinator.vli}BUTTON '{a_entity_description.tag}' not supported for this engine-type/vehicle")
+                continue
+
+            a_wb_entity_description = replace(a_entity_description, additional_id=a_wb_id)
+            button = FordpassButton(coordinator, a_wb_entity_description)
+            entities.append(button)
+
     add_entity_cb(entities)
 
 
@@ -46,7 +61,7 @@ class FordpassButton(FordPassEntity, ButtonEntity):
 
     async def async_press(self, **kwargs):
         try:
-            return await self._tag.async_push(self.coordinator, self.coordinator.bridge)
+            return await self._tag.async_push(self.coordinator, self.coordinator.bridge, self.additional_id)
         except ValueError:
             _LOGGER.warning(f"Failed to press button {self._tag}")
 

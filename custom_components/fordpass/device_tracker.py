@@ -73,7 +73,7 @@ class FordPassCarTracker(FordPassEntity, TrackerEntity):
     def extra_state_attributes(self):
         """Return the state attributes of the tracker."""
         # we don't need units here!
-        return self._tag.get_attributes(self.coordinator.data, None)
+        return self._tag.get_attributes(self.coordinator.data, units=None)
 
     @property
     def entity_picture(self) -> str | None:
@@ -81,7 +81,7 @@ class FordPassCarTracker(FordPassEntity, TrackerEntity):
         if not self.coordinator.data:
             return None
 
-        if not Tag.VEHICLE_IMAGE.get_state(self.coordinator.data, None):
+        if not Tag.VEHICLE_IMAGE.get_state(self.coordinator.data, prev_state=None):
             return None
 
         image_entity_id = self._image_entity_id or vehicle_image_entity_id(self.hass, self.coordinator._vin)

@@ -9,7 +9,7 @@ from homeassistant.const import UnitOfTemperature, Platform
 from . import FordPassEntity, RCC_TAGS, FordPassDataUpdateCoordinator
 from .const import DOMAIN
 from .const_shared import COORDINATOR_KEY
-from .const_tags import Tag, NUMBERS, ExtNumberEntityDescription
+from .const_tags import Tag, NUMBERS, NUMBERS_PER_WALLBOX, ExtNumberEntityDescription
 from .fordpass_handler import MY_UNSUPPORTED, ROOT_METRICS
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +41,21 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
             else:
                 _LOGGER.debug(f"{coordinator.vli}NUMBER '{a_entity_description.tag}' skipping cause no data available: type: {type(value).__name__} - value:'{value}'")
 
+    for a_wallbox in coordinator.wallboxes.values():
+        a_wb_id = a_wallbox.get("id", None)
+        if a_wb_id is None or len(a_wb_id) == 0:
+            continue
+
+        for a_entity_description in NUMBERS_PER_WALLBOX:
+            a_entity_description: ExtNumberEntityDescription
+            if not coordinator.tag_supported_by_vehicle(a_entity_description.tag):
+                _LOGGER.debug(f"{coordinator.vli}NUMBER '{a_entity_description.tag}' not supported for this engine-type/vehicle")
+                continue
+
+            a_wb_entity_description = replace(a_entity_description, additional_id=a_wb_id)
+            entity = FordPassNumber(coordinator, a_wb_entity_description)
+            entities.append(entity)
+
     async_add_entities(entities, True)
 
 
@@ -66,13 +81,13 @@ class FordPassNumber(FordPassEntity, NumberEntity):
     @property
     def extra_state_attributes(self):
         """Return sensor attributes"""
-        return self._tag.get_attributes(self.coordinator.data, self.coordinator.units)
+        return self._tag.get_attributes(self.coordinator.data, units=self.coordinator.units, additional_id=self.additional_id)
 
     @property
     def native_value(self):
         """Return Native Value"""
         try:
-            value = self._tag.get_state(self.coordinator.data)
+            value = self._tag.get_state(self.coordinator.data, additional_id=self.additional_id)
             if value is not None and str(value) != MY_UNSUPPORTED:
                 if self._tag == Tag.RCC_TEMPERATURE:
                     # the latest fordPass App also support "HI" and "LO"
@@ -97,7 +112,7 @@ class FordPassNumber(FordPassEntity, NumberEntity):
     async def async_set_native_value(self, value) -> None:
         try:
             if value is None or str(value) == "null" or str(value).lower() == "none":
-                await self._tag.async_set_value(self.coordinator.data, self.coordinator.bridge, None)
+                await self._tag.async_set_value(self.coordinator.data, self.coordinator.bridge, new_value=None, additional_id=self.additional_id)
             else:
                 if self._tag == Tag.RCC_TEMPERATURE:
                     if self.translate_from_to_fahrenheit:
@@ -111,7 +126,7 @@ class FordPassNumber(FordPassEntity, NumberEntity):
                     elif value > 30:
                         value = "HI"
 
-                await self._tag.async_set_value(self.coordinator.data, self.coordinator.bridge, str(value))
+                await self._tag.async_set_value(self.coordinator.data, self.coordinator.bridge, new_value=str(value), additional_id=self.additional_id)
 
         except ValueError:
             return None

@@ -57,13 +57,13 @@ class VehicleImageEntity(ImageEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information about this device."""
-        return self.coordinator.gen_device_info
+        return self.coordinator.gen_device_info()
 
     @property
     def image_url(self) -> str | None:
         """Return the static vehicle image URL."""
         if self.coordinator.data:
-            return self._tag.get_state(self.coordinator.data, None)
+            return self._tag.get_state(self.coordinator.data, prev_state=None)
         return None
 
     async def _async_load_image_from_url(self, url: str) -> Image | None:
@@ -88,7 +88,7 @@ class VehicleImageEntity(ImageEntity):
                         self._img_data, self._img_type = await self.hass.async_add_executor_job(_load_local)
                     else:
                         # 3. Fetch from coordinator if not available locally
-                        url_to_fetch = self._tag.get_state(self.coordinator.data, None)
+                        url_to_fetch = self._tag.get_state(self.coordinator.data, prev_state=None)
                         if url_to_fetch:
                             self._img_type, self._img_data = await self.coordinator.async_get_vehicle_image_bytes(a_url=url_to_fetch)
 

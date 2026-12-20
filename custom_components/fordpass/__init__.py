@@ -677,6 +677,10 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
         # for a longer period of time (10 x update interval), we will raise an `UpdateFailed` exception
         self._first_time_async_update_data_run_into_ws_connected_is_false = None
 
+        # when we support wallbox controls, then this dic contains a wallbox information object
+        # this object needs to be built during the init phase of the integrazion...
+        self.wallboxes = {}
+
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=update_interval_as_int))
 
     def create_conf_entry_bg_task(self, coro, name=None):
@@ -985,7 +989,12 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                 self._supports_AUTO_UPDATES = Tag.AUTO_UPDATES.get_state(self.data) != MY_UNSUPPORTED
                 _LOGGER.debug(f"{self.vli}AutoUpdates supported: {self._supports_AUTO_UPDATES}")
 
-            self._supports_WALLBOX = len(FordpassDataHandler.get_wallbox_chargepoints(self.data)) > 0
+            # 2026/12/20 bapirex-TODx
+            # need to build our internal `wallboxes` dictionary (with all wallboxes we want to support in the
+            # integration...
+            # wb_obj = FordpassDataHandler.get_wallbox_chargepoints(self.data)
+            # self.wallboxes = {"wb_id000001": {"id": "wb_id000001", "name": "a_wb_name", "model": "a_model", ...}}
+            self._supports_WALLBOX = len(self.wallboxes) > 0
             _LOGGER.debug(f"{self.vli}Wallbox supported: {self._supports_WALLBOX}")
 
         else:
@@ -1139,33 +1148,41 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
         if self._veh_image_url:
             return await self.bridge.request_vehicle_image_bytes(self._veh_image_url)
 
-    @property
-    def gen_device_info(self) -> DeviceInfo:
+    def gen_device_info(self, wb_id:str=None) -> DeviceInfo:
         """Return device information about this device."""
+        if wb_id is None:
+            ## messages are login/user bound... so we create an own device for the user objects
+            #if not self._tag in [Tag.MESSAGES, Tag.MESSAGES_DELETE_LAST, Tag.MESSAGES_DELETE_ALL]:
+            model = "unknown"
+            if ROOT_VEHICLES in self.data and self.data[ROOT_VEHICLES] is not None:
+                vehicles_obj = self.data[ROOT_VEHICLES]
+                if isinstance(vehicles_obj, list):
+                    for a_vehicle in vehicles_obj:
+                        if a_vehicle["vin"] == self._vin:
+                            a_profile_obj = a_vehicle.get('profile', {})
+                            model = f"{a_profile_obj.get('year', '')} {a_profile_obj.get('model', 'unknown')}"
 
-        ## messages are login/user bound... so we create an own device for the user objects
-        #if not self._tag in [Tag.MESSAGES, Tag.MESSAGES_DELETE_LAST, Tag.MESSAGES_DELETE_ALL]:
-        model = "unknown"
-        if ROOT_VEHICLES in self.data and self.data[ROOT_VEHICLES] is not None:
-            vehicles_obj = self.data[ROOT_VEHICLES]
-            if isinstance(vehicles_obj, list):
-                for a_vehicle in vehicles_obj:
-                    if a_vehicle["vin"] == self._vin:
-                        a_profile_obj = a_vehicle.get('profile', {})
-                        model = f"{a_profile_obj.get('year', '')} {a_profile_obj.get('model', 'unknown')}"
+                elif isinstance(vehicles_obj, dict):
+                    if "vehicleProfile" in vehicles_obj and vehicles_obj["vehicleProfile"] is not None:
+                        for a_vehicle in vehicles_obj["vehicleProfile"]:
+                            if a_vehicle["VIN"] == self._vin:
+                                model = f"{a_vehicle['year']} {a_vehicle['model']}"
 
-            elif isinstance(vehicles_obj, dict):
-                if "vehicleProfile" in vehicles_obj and vehicles_obj["vehicleProfile"] is not None:
-                    for a_vehicle in vehicles_obj["vehicleProfile"]:
-                        if a_vehicle["VIN"] == self._vin:
-                            model = f"{a_vehicle['year']} {a_vehicle['model']}"
-
-        return {
-            "identifiers": {(DOMAIN, self._vin)},
-            "name": f"VIN: {self._vin}",
-            "model": f"{model}",
-            "manufacturer": MANUFACTURER_LINCOLN if self._is_brand_lincoln else MANUFACTURER_FORD
-        }
+            return {
+                "identifiers": {(DOMAIN, self._vin)},
+                "name": f"VIN: {self._vin}",
+                "model": f"{model}",
+                "manufacturer": MANUFACTURER_LINCOLN if self._is_brand_lincoln else MANUFACTURER_FORD
+            }
+        elif wb_id in self.wallboxes:
+            # a wallbox_device...
+            a_wallbox_obj = self.wallboxes[wb_id]
+            return {
+                "identifiers": {(DOMAIN, self._vin, wb_id)},
+                "name": f"Wallbox: {a_wallbox_obj.get("name", "unknown-name")}",
+                "model": f"{a_wallbox_obj.get("model", "unknown-model")}",
+                "manufacturer": MANUFACTURER_LINCOLN if self._is_brand_lincoln else MANUFACTURER_FORD
+            }
         # else:
         #     a_config_entry = self._config_entry
         #     name = a_config_entry.data.get(CONF_USERNAME, "unknown_user")
@@ -1198,17 +1215,24 @@ class FordPassEntity(CustomFriendlyNameEntity):
         """Initialize the entity."""
         # ok setting the internal translation key attr (so we can make use of the translation key in the entity)
         self._attr_translation_key = a_tag.key.lower()
+        self.additional_id = None
         if description is not None:
             self.entity_description = description
             # if an 'entity_description' is present and the description has a translation key - we use it!
             if hasattr(description, "translation_key") and description.translation_key is not None:
                 self._attr_translation_key = description.translation_key.lower()
 
-        if hasattr(description, "name_addon"):
-            self._attr_name_addon = description.name_addon
+            if hasattr(description, "name_addon"):
+                self._attr_name_addon = description.name_addon
+
+            if hasattr(description, "wallbox_id"):
+                if description.wallbox_id is not None:
+                    self.additional_id = description.wallbox_id.lower()
+                    self.entity_id = f"{entity_type}.fordpass_{self.coordinator._vin.lower()}_{self.additional_id}_{a_tag.key}".lower()
 
         self.coordinator: FordPassDataUpdateCoordinator = coordinator
-        self.entity_id = f"{entity_type}.fordpass_{self.coordinator._vin.lower()}_{a_tag.key}".lower()
+        if self.additional_id is None:
+            self.entity_id = f"{entity_type}.fordpass_{self.coordinator._vin.lower()}_{a_tag.key}".lower()
         self._tag = a_tag
 
     def _name_internal(self, device_class_name: str | None, platform_translations: dict[str, Any], ) -> str | None:
@@ -1220,17 +1244,23 @@ class FordPassEntity(CustomFriendlyNameEntity):
 
     @property
     def device_id(self):
-        return f"fordpass_did_{self.coordinator._vin.lower()}"
+        if self.additional_id is None:
+            return f"fordpass_did_{self.coordinator._vin.lower()}"
+        else:
+            return f"fordpass_did_{self.coordinator._vin.lower()}_{self.additional_id}"
 
     @property
     def unique_id(self):
         """Return the unique ID of the entity."""
-        return f"fordpass_uid_{self.coordinator._vin}_{self._tag.key}".lower()
+        if self.additional_id is None:
+            return f"fordpass_uid_{self.coordinator._vin}_{self._tag.key}".lower()
+        else:
+            return f"fordpass_uid_{self.coordinator._vin}_{self.additional_id}_{self._tag.key}".lower()
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information about this device."""
-        return self.coordinator.gen_device_info
+        return self.coordinator.gen_device_info(self.additional_id)
 
     def _friendly_name_internal(self) -> str | None:
         """Return the friendly name.

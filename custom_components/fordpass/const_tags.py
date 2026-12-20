@@ -8,6 +8,7 @@ from homeassistant.components.button import ButtonEntityDescription
 from homeassistant.components.number import NumberEntityDescription, NumberMode, NumberDeviceClass
 from homeassistant.components.select import SelectEntityDescription
 from homeassistant.components.sensor import SensorStateClass, SensorDeviceClass, SensorEntityDescription
+from homeassistant.components.switch import SwitchEntityDescription
 from homeassistant.const import (
     PERCENTAGE,
     UnitOfTime,
@@ -34,12 +35,12 @@ _LOGGER = logging.getLogger(__name__)
 
 class ApiKey(NamedTuple):
     key: str
-    state_fn: Callable[[dict, Any], Any] = None
-    attrs_fn: Callable[[dict, UnitSystem], Any] = None
+    state_fn: Callable[[dict, Any, str], Any] = None
+    attrs_fn: Callable[[dict, UnitSystem, str], Any] = None
     # asynchronous functions
-    on_off_fn: Callable[[dict, Any, bool], Any] = None
-    select_fn: Callable[[dict, Any, str, str], Any] = None
-    press_fn: Callable[[DataUpdateCoordinator, Any], Any] = None
+    on_off_fn: Callable[[dict, Any, bool, str], Any] = None
+    select_fn: Callable[[dict, Any, str, str, str], Any] = None
+    press_fn: Callable[[DataUpdateCoordinator, Any, str], Any] = None
     excluded_attrs: frozenset[str] = None
 
 class Tag(ApiKey, Enum):
@@ -50,39 +51,57 @@ class Tag(ApiKey, Enum):
     def __str__(self):
         return self.key
 
-    def get_state(self, data, prev_state=None):
+    def get_state(self, data:dict, prev_state:Any=None, additional_id:str=None):
         if self.state_fn:
+            if additional_id:
+                return self.state_fn(data, prev_state, additional_id)
+            # the default - without additional_id
             return self.state_fn(data, prev_state)
         return None
 
-    def get_attributes(self, data, units: UnitSystem):
+    def get_attributes(self, data:dict, units:UnitSystem, additional_id:str=None):
         if self.attrs_fn:
+            if additional_id:
+                return self.attrs_fn(data, units, additional_id)
+            # the default - without additional_id
             return self.attrs_fn(data, units)
         return None
 
-    async def turn_on_off(self, data, vehicle, turn_on:bool) -> bool:
+    async def turn_on_off(self, data:dict, vehicle, turn_on:bool, additional_id:str=None) -> bool:
         if self.on_off_fn:
+            if additional_id:
+                return await self.on_off_fn(data, vehicle, turn_on, additional_id)
+            # the default - without additional_id
             return await self.on_off_fn(data, vehicle, turn_on)
         else:
             _LOGGER.warning(f"Tag {self.key} does not support turning ON.")
             return False
 
-    async def async_select_option(self, data, vehicle, new_value: Any) -> bool:
+    async def async_select_option(self, data:dict, vehicle, new_value: Any, additional_id:str=None) -> bool:
         if self.select_fn:
-            current_value = self.get_state(data)
+            current_value = self.get_state(data, additional_id=additional_id)
             if current_value is not MY_UNSUPPORTED:
+                if additional_id:
+                    return await self.select_fn(data, vehicle, new_value, current_value, additional_id)
+                # the default - without additional_id
                 return await self.select_fn(data, vehicle, new_value, current_value)
         return None
 
-    async def async_set_value(self, data, vehicle, new_value: str) -> bool:
+    async def async_set_value(self, data:dict, vehicle, new_value: str, additional_id:str=None) -> bool:
         if self.select_fn:
-            current_value = self.get_state(data)
+            current_value = self.get_state(data, additional_id=additional_id)
             if current_value is not MY_UNSUPPORTED:
+                if additional_id:
+                    return await self.select_fn(data, vehicle, new_value, current_value, additional_id)
+                # the default - without additional_id
                 return await self.select_fn(data, vehicle, new_value, current_value)
         return None
 
-    async def async_push(self, coordinator, vehicle) -> bool:
+    async def async_push(self, coordinator:DataUpdateCoordinator, vehicle, additional_id:str=None) -> bool:
         if self.press_fn:
+            if additional_id:
+                return await self.press_fn(coordinator, vehicle, additional_id)
+            # the default - without additional_id
             return await self.press_fn(coordinator, vehicle)
         return None
 
@@ -180,7 +199,7 @@ class Tag(ApiKey, Enum):
 
     WALLBOX_AVAILABILITY = ApiKey(key="wallboxAvailability",
                                   state_fn=FordpassDataHandler.get_wallbox_availability_state,
-                                  on_off_fn=FordpassDataHandler.set_wallbox_availability)
+                                  on_off_fn=FordpassDataHandler.on_off_wallbox_availability)
 
     # SELECTS
     ZONE_LIGHTING       = ApiKey(key="zoneLighting",
@@ -537,11 +556,19 @@ RCC_TAGS: Final = [
 @dataclass(frozen=True)
 class ExtButtonEntityDescription(ButtonEntityDescription):
     tag: Tag | None = None
+    additional_id: str | None = None
+    name_addon: str | None = None
+
+@dataclass(frozen=True)
+class ExtSwitchEntityDescription(SwitchEntityDescription):
+    tag: Tag | None = None
+    additional_id: str | None = None
     name_addon: str | None = None
 
 @dataclass(frozen=True)
 class ExtSensorEntityDescription(SensorEntityDescription):
     tag: Tag | None = None
+    additional_id: str | None = None
     skip_existence_check: bool | None = None
     name_addon: str | None = None
 
@@ -554,6 +581,7 @@ class ExtSelectEntityDescription(SelectEntityDescription):
 @dataclass(frozen=True)
 class ExtNumberEntityDescription(NumberEntityDescription):
     tag: Tag | None = None
+    additional_id: str | None = None
     skip_existence_check: bool | None = None
     name_addon: str | None = None
 
@@ -1160,13 +1188,6 @@ SENSORS = [
         native_unit_of_measurement=UnitOfPower.WATT,
         has_entity_name=True,
     ),
-    ExtSensorEntityDescription(
-        tag=Tag.WALLBOX_STATUS,
-        key=Tag.WALLBOX_STATUS.key,
-        icon="mdi:ev-station",
-        skip_existence_check=True,
-        has_entity_name=True,
-    ),
 
     # Debug sensors (disabled by default)
     # Tag.EVENTS: {"icon": "mdi:calendar", "api_key": "events", "skip_existence_check": True, "debug": True},
@@ -1219,6 +1240,15 @@ SENSORS = [
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
 ]
+SENSORS_PER_WALLBOX = [
+    ExtSensorEntityDescription(
+        tag=Tag.WALLBOX_STATUS,
+        key=Tag.WALLBOX_STATUS.key,
+        icon="mdi:ev-station",
+        skip_existence_check=True,
+        has_entity_name=True,
+    ),
+]
 
 # UNHANDLED_METTRICS:
 # hybridVehicleModeStatus
@@ -1232,19 +1262,65 @@ SENSORSX = {
     # Tag.FIRMWAREUPGINPROGRESS: {"icon": "mdi:one-up", "name": "Firmware Update In Progress"},
 }
 
-SWITCHES = {
-    Tag.REMOTE_START: {"icon": "mdi:air-conditioner"},
-    Tag.ELVEH_CHARGE: {"icon": "mdi:ev-station"},
-    #Tag.GUARDMODE: {"icon": "mdi:shield-key"}
-    Tag.AUTO_UPDATES: {"icon": "mdi:cloud-arrow-down-outline"},
+SWITCHES = [
+    ExtSwitchEntityDescription(
+        tag=Tag.REMOTE_START,
+        key=Tag.REMOTE_START.key,
+        icon="mdi:air-conditioner",
+        has_entity_name=True,
+    ),
+    ExtSwitchEntityDescription(
+        tag=Tag.ELVEH_CHARGE,
+        key=Tag.ELVEH_CHARGE.key,
+        icon="mdi:ev-station",
+        has_entity_name=True,
+    ),
+    # ExtSwitchEntityDescription(
+    #     tag=Tag.GUARDMODE,
+    #     key=Tag.GUARDMODE.key,
+    #     icon="mdi:shield-key",
+    #     has_entity_name=True,
+    # ),
+    ExtSwitchEntityDescription(
+        tag=Tag.AUTO_UPDATES,
+        key=Tag.AUTO_UPDATES.key,
+        icon="mdi:cloud-arrow-down-outline",
+        has_entity_name=True,
+    ),
 
-    Tag.RCC_STEERING_WHEEL: {"icon": "mdi:steering"},
-    Tag.RCC_DEFROST_FRONT: {"icon": "mdi:car-defrost-front"},
-    Tag.RCC_DEFROST_REAR: {"icon": "mdi:car-defrost-rear"},
-
-    Tag.DEPARTURE_TIMES: {"icon": "mdi:car-clock"},
-    Tag.WALLBOX_AVAILABILITY: {"icon": "mdi:ev-station"},
-}
+    ExtSwitchEntityDescription(
+        tag=Tag.RCC_STEERING_WHEEL,
+        key=Tag.RCC_STEERING_WHEEL.key,
+        icon="mdi:steering",
+        has_entity_name=True,
+    ),
+    ExtSwitchEntityDescription(
+        tag=Tag.RCC_DEFROST_FRONT,
+        key=Tag.RCC_DEFROST_FRONT.key,
+        icon="mdi:car-defrost-front",
+        has_entity_name=True,
+    ),
+    ExtSwitchEntityDescription(
+        tag=Tag.RCC_DEFROST_REAR,
+        key=Tag.RCC_DEFROST_REAR.key,
+        icon="mdi:car-defrost-rear",
+        has_entity_name=True,
+    ),
+    ExtSwitchEntityDescription(
+        tag=Tag.DEPARTURE_TIMES,
+        key=Tag.DEPARTURE_TIMES.key,
+        icon="mdi:car-clock",
+        has_entity_name=True,
+    ),
+]
+SWITCHES_PER_WALLBOX = [
+    ExtSwitchEntityDescription(
+        tag=Tag.WALLBOX_AVAILABILITY,
+        key=Tag.WALLBOX_AVAILABILITY.key,
+        icon="mdi:ev-station",
+        has_entity_name=True,
+    )
+]
 
 BUTTONS = [
     ExtButtonEntityDescription(
@@ -1350,20 +1426,6 @@ BUTTONS = [
         icon="mdi:power-plug-outline",
         has_entity_name=True,
     ),
-    ExtButtonEntityDescription(
-        tag=Tag.WALLBOX_REFRESH,
-        key=Tag.WALLBOX_REFRESH.key,
-        icon="mdi:ev-station",
-        has_entity_name=True,
-    ),
-    ExtButtonEntityDescription(
-        tag=Tag.WALLBOX_RESET,
-        key=Tag.WALLBOX_RESET.key,
-        icon="mdi:restart",
-        has_entity_name=True,
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-    ),
     # ExtButtonEntityDescription(
     #     tag=Tag.OPEN_WINDOWS,
     #     key=Tag.OPEN_WINDOWS.key,
@@ -1383,6 +1445,22 @@ BUTTONS = [
         has_entity_name=True,
         entity_registry_enabled_default=False,
     )
+]
+BUTTONS_PER_WALLBOX = [
+    ExtButtonEntityDescription(
+        tag=Tag.WALLBOX_REFRESH,
+        key=Tag.WALLBOX_REFRESH.key,
+        icon="mdi:ev-station",
+        has_entity_name=True,
+    ),
+    ExtButtonEntityDescription(
+        tag=Tag.WALLBOX_RESET,
+        key=Tag.WALLBOX_RESET.key,
+        icon="mdi:restart",
+        has_entity_name=True,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+    ),
 ]
 
 SELECTS = [
@@ -1495,18 +1573,6 @@ NUMBERS = [
         mode=NumberMode.BOX,
         has_entity_name=True,
     ),
-    ExtNumberEntityDescription(
-        tag=Tag.WALLBOX_MAX_CHARGE_RATE,
-        key=Tag.WALLBOX_MAX_CHARGE_RATE.key,
-        skip_existence_check=True,
-        icon="mdi:current-ac",
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        native_min_value=6,
-        native_max_value=80,
-        native_step=1,
-        mode=NumberMode.BOX,
-        has_entity_name=True,
-    ),
     # IS NOW A SELECT cause values are 50, 60, 70, 80, 85, 90, 95 & 100
     # ExtNumberEntityDescription(
     #     tag=Tag.GLOBAL_DC_POWER_LIMIT,
@@ -1520,4 +1586,18 @@ NUMBERS = [
     #     has_entity_name=True,
     #     entity_registry_enabled_default=False
     # )
+]
+NUMBERS_PER_WALLBOX = [
+    ExtNumberEntityDescription(
+        tag=Tag.WALLBOX_MAX_CHARGE_RATE,
+        key=Tag.WALLBOX_MAX_CHARGE_RATE.key,
+        skip_existence_check=True,
+        icon="mdi:current-ac",
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        native_min_value=6,
+        native_max_value=80,
+        native_step=1,
+        mode=NumberMode.BOX,
+        has_entity_name=True,
+    ),
 ]

@@ -122,7 +122,7 @@ class FordPassSelect(FordPassEntity, SelectEntity):
 
     @property
     def extra_state_attributes(self):
-        return self._tag.get_attributes(self.coordinator.data, self.coordinator.units)
+        return self._tag.get_attributes(self.coordinator.data, units=self.coordinator.units)
 
     @property
     def current_option(self) -> str | None:

@@ -2516,7 +2516,21 @@ class FordpassDataHandler:
         await vehicle.ppo_refresh_continuous()
 
     # ── Ford Wallbox / Charge Station (api/wallbox/v1) ────────────────────
-    @staticmethod
+    # 2026/12/20 bapirex-TODx:
+    # MARQ24: currently I dislike the complete wallbox implementation - since it's
+    # (IMHO mainly) AI generated which generates IMHO a level of obfuscation that's
+    # not required at all...
+    # When the integration use JUST the primary wallbox, then this data should be
+    # extracted in the bridge, and then used in the handler.
+    # In the release version I DEACTIVATE the complete STUFF so all the code from here
+    # will not be used. -> by setting the bridge._wallbox_supported = False
+    # IMHO it's possible that there are multiple wallboxes for the user - so there we
+    # should follow the principle implemented in the evcc integration (there we have
+    # multiple loadpoints) -> in init phase we read how many different wallboxes exist
+    # and have EntityDescriptionSubs from which the final EntityDescription (per wallbox)
+    # will be generated - this is something that is already prepared...
+    # But I would NEED sample response data for all the requests, from the
+    # 'bridge.req_wallbox_data()'
     def get_wallbox_chargepoints(data) -> list[dict]:
         """Return merged list of owned + shared Ford Charge Stations (owned first)."""
         wb = data.get(ROOT_WALLBOX) if isinstance(data, dict) else None
@@ -2546,7 +2560,6 @@ class FordpassDataHandler:
                         chargepoints.append({**entry, "_shared": True})
         return chargepoints
 
-    @staticmethod
     def _wallbox_station_id(chargepoint: dict) -> str | None:
         if not isinstance(chargepoint, dict):
             return None
@@ -2556,13 +2569,11 @@ class FordpassDataHandler:
                 return val.strip()
         return None
 
-    @staticmethod
     def get_primary_wallbox(data) -> dict | None:
         """Return the primary Ford Charge Station (owned first, else first shared)."""
         chargepoints = FordpassDataHandler.get_wallbox_chargepoints(data)
         return chargepoints[0] if chargepoints else None
 
-    @staticmethod
     def _get_wallbox_detail_status(data, station_id: str | None) -> dict:
         """Return single-charger /chargepoints/status payload if it matches station_id."""
         if not station_id:
@@ -2578,7 +2589,6 @@ class FordpassDataHandler:
             return detail
         return {}
 
-    @staticmethod
     def _get_wallbox_status_entry(data, station_id: str | None) -> dict:
         """Find the live status entry matching station_id in ROOT_WALLBOX['statuses']."""
         if not station_id:
@@ -2615,8 +2625,9 @@ class FordpassDataHandler:
                     return entry
         return {}
 
-    def get_wallbox_state(data, prev_state=None):
+    def get_wallbox_state(data, prev_state=None, additional_id:str = None):
         """Return live status string for the primary Ford Charge Station."""
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
         if not cp:
             return MY_UNSUPPORTED
@@ -2630,8 +2641,9 @@ class FordpassDataHandler:
                     return val.strip()
         return "unknown"
 
-    def get_wallbox_attrs(data, units: UnitSystem):
+    def get_wallbox_attrs(data, units: UnitSystem, additional_id:str = None):
         """Return attributes for the primary Ford Charge Station (plus summary if multiple)."""
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         chargepoints = FordpassDataHandler.get_wallbox_chargepoints(data)
         if not chargepoints:
             return {}
@@ -2704,8 +2716,9 @@ class FordpassDataHandler:
             attrs["chargePoints"] = summary
         return attrs
 
-    def get_wallbox_availability_state(data, prev_state=None):
+    def get_wallbox_availability_state(data, prev_state=None, additional_id:str=None):
         """Return True if primary Ford Charge Station is enabled/Operative, False if disabled/Inoperative, else None."""
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
         if not cp:
             return MY_UNSUPPORTED
@@ -2725,15 +2738,17 @@ class FordpassDataHandler:
                     return False
         return None
 
-    async def set_wallbox_availability(data, vehicle, turn_on: bool) -> bool:
+    async def on_off_wallbox_availability(data, vehicle, turn_on: bool, additional_id:str=None) -> bool:
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
         station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None
         if not station_id:
             return False
         return await vehicle.wallbox_set_availability(station_id, turn_on)
 
-    def get_wallbox_max_charge_rate_state(data, prev_state=None):
+    def get_wallbox_max_charge_rate_state(data, prev_state=None, additional_id:str=None):
         """Return current max charge rate (amps) for the primary Ford Charge Station."""
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
         if not cp:
             return MY_UNSUPPORTED
@@ -2750,7 +2765,8 @@ class FordpassDataHandler:
                         continue
         return None
 
-    async def set_wallbox_max_charge_rate(data, vehicle, target_value: str, current_value) -> bool:
+    async def set_wallbox_max_charge_rate(data, vehicle, target_value: str, current_value, additional_id:str=None) -> bool:
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         if target_value is None:
             return False
         cp = FordpassDataHandler.get_primary_wallbox(data)
@@ -2763,10 +2779,12 @@ class FordpassDataHandler:
             return False
         return await vehicle.wallbox_set_max_charge_rate(station_id, amps)
 
-    async def wallbox_refresh(coordinator, vehicle) -> bool:
+    async def wallbox_refresh(coordinator, vehicle, additional_id:str=None) -> bool:
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         return await vehicle.update_wallbox_int(update_coordinator=True)
 
-    async def wallbox_reset(coordinator, vehicle) -> bool:
+    async def wallbox_reset(coordinator, vehicle, additional_id:str=None) -> bool:
+        # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(coordinator.data)
         station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None
         if not station_id:

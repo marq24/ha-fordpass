@@ -21,7 +21,7 @@ from homeassistant.helpers.restore_state import (
 from . import FordPassEntity, FordPassDataUpdateCoordinator, ROOT_METRICS
 from .const import DOMAIN
 from .const_shared import COORDINATOR_KEY
-from .const_tags import SENSORS, ExtSensorEntityDescription, Tag
+from .const_tags import SENSORS, SENSORS_PER_WALLBOX, ExtSensorEntityDescription, Tag
 from .fordpass_handler import FordpassDataHandler, MY_UNSUPPORTED, MY_UNDEFINED
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,7 +54,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
             # in 'some' cases the domain was 'fordpass.' instead of the expected 'sensor.'
             entity_id = f"{the_platform}.{sensor.entity_id.split('.')[1]}".lower()
 
-
             # related to #275
             if hasattr(storage, "async_get_stored_state"):
                 restored_state = storage.async_get_stored_state(entity_id)
@@ -86,6 +85,21 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
                     sensors.append(sensor)
                 else:
                     _LOGGER.debug(f"{coordinator.vli}SENSOR '{a_entity_description.tag}' skipping cause no data available: type: {type(value).__name__} - value:'{value}'")
+
+    for a_wallbox in coordinator.wallboxes.values():
+        a_wb_id = a_wallbox.get("id", None)
+        if a_wb_id is None or len(a_wb_id) == 0:
+            continue
+
+        for a_entity_description in SENSORS_PER_WALLBOX:
+            a_entity_description: ExtSensorEntityDescription
+            if not coordinator.tag_supported_by_vehicle(a_entity_description.tag):
+                _LOGGER.debug(f"{coordinator.vli}SENSOR '{a_entity_description.tag}' not supported for this engine-type/vehicle")
+                continue
+
+            a_wb_entity_description = replace(a_entity_description, additional_id=a_wb_id)
+            sensor = FordPassSensor(coordinator, a_wb_entity_description)
+            sensors.append(sensor)
 
     async_add_entities(sensors, True)
 
@@ -130,12 +144,12 @@ class FordPassSensor(FordPassEntity, RestoreSensor):
     @property
     def extra_state_attributes(self):
         """Return sensor attributes"""
-        return self._tag.get_attributes(self.coordinator.data, self.coordinator.units)
+        return self._tag.get_attributes(self.coordinator.data, units=self.coordinator.units, additional_id=self.additional_id)
 
     @property
     def native_value(self):
         """Return Native Value"""
-        new_state = self._tag.get_state(self.coordinator.data, self._previous_state)
+        new_state = self._tag.get_state(self.coordinator.data, prev_state=self._previous_state, additional_id=self.additional_id)
         if new_state is not None and new_state is not MY_UNSUPPORTED:
             self._previous_state = new_state
         return new_state
