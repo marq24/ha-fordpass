@@ -7,6 +7,7 @@ from re import sub
 from typing import Final, Iterable
 
 from homeassistant.const import UnitOfLength, UnitOfTemperature, UnitOfPressure
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_system import UnitSystem
 
@@ -180,7 +181,7 @@ class FordpassDataHandler:
     ###########################################################
 
     # ODOMETER state
-    def get_odometer_state(data, prev_state=None):
+    def get_odometer_state(data:dict, prev_state=None):
         new_odometer = FordpassDataHandler.get_value_for_metrics_key(data, "odometer", None)
         if new_odometer is not None and isinstance(new_odometer, Number):
 
@@ -199,13 +200,13 @@ class FordpassDataHandler:
         return prev_state
 
     # FUEL state + attributes
-    def get_fuel_state(data, prev_state=None):
+    def get_fuel_state(data:dict, prev_state=None):
         fuel_level = FordpassDataHandler.get_value_for_metrics_key(data, "fuelLevel", None)
         if fuel_level is not None and isinstance(fuel_level, Number):
             return round(fuel_level)
         return None
 
-    def get_fuel_attrs(data, units:UnitSystem):
+    def get_fuel_attrs(data:dict, units:UnitSystem):
         attrs = {}
         fuel_range = FordpassDataHandler.get_value_for_metrics_key(data, "fuelRange")
         if isinstance(fuel_range, Number):
@@ -219,7 +220,7 @@ class FordpassDataHandler:
         return attrs
 
     # FUEL RANGE (distance to empty) state
-    def get_fuel_range_state(data, prev_state=None):
+    def get_fuel_range_state(data:dict, prev_state=None):
         fuel_range = FordpassDataHandler.get_value_for_metrics_key(data, "fuelRange")
         if isinstance(fuel_range, Number):
             return round(float(fuel_range))
@@ -227,13 +228,13 @@ class FordpassDataHandler:
 
 
     # SOC state + attributes
-    def get_soc_state(data, prev_state=None):
+    def get_soc_state(data:dict, prev_state=None):
         battery_soc = FordpassDataHandler.get_value_for_metrics_key(data, "xevBatteryStateOfCharge")
         if isinstance(battery_soc, Number):
             return round(float(battery_soc), 2)
         return None
 
-    def get_soc_attrs(data, units:UnitSystem):
+    def get_soc_attrs(data:dict, units:UnitSystem):
         battery_range = FordpassDataHandler.get_value_for_metrics_key(data, "xevBatteryRange")
         if isinstance(battery_range, Number):
             return {"batteryRange": FordpassDataHandler.localize_distance(battery_range, units)}
@@ -241,13 +242,13 @@ class FordpassDataHandler:
 
 
     # BATTERY state + attributes
-    def get_battery_state(data, prev_state=None):
+    def get_battery_state(data:dict, prev_state=None):
         battery_voltage = FordpassDataHandler.get_value_for_metrics_key(data, "batteryStateOfCharge")
         if isinstance(battery_voltage, Number):
             return round(float(battery_voltage), 0)
         return None
 
-    def get_battery_attrs(data, units:UnitSystem):
+    def get_battery_attrs(data:dict, units:UnitSystem):
         attrs = {}
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "batteryVoltage" in data_metrics:
@@ -265,7 +266,7 @@ class FordpassDataHandler:
 
 
     # SEATBELT attributes
-    def get_seatbelt_attrs(data, units:UnitSystem):
+    def get_seatbelt_attrs(data:dict, units:UnitSystem):
         attrs = {}
         for a_seat in FordpassDataHandler.get_metrics(data).get("seatBeltStatus", [{}]):
             if "vehicleOccupantRole" in a_seat and "value" in a_seat:
@@ -274,7 +275,7 @@ class FordpassDataHandler:
 
 
     # TIRE_PRESSURE attributes
-    def get_tire_pressure_attrs(data, units:UnitSystem):
+    def get_tire_pressure_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "tirePressure" not in data_metrics:
             return None
@@ -339,10 +340,10 @@ class FordpassDataHandler:
 
 
     # GPS state + attributes [+ LAT & LON getters for device tracker]
-    def get_gps_state(data, prev_state=None):
+    def get_gps_state(data:dict, prev_state=None):
         return FordpassDataHandler.get_metrics(data).get("position", {}).get("value", {}).get("location", {})
 
-    def get_gps_attrs(data, units:UnitSystem):
+    def get_gps_attrs(data:dict, units:UnitSystem):
         pos_data = FordpassDataHandler.get_metrics_dict(data, "position")
         if pos_data is None or not isinstance(pos_data, dict):
             return None
@@ -355,7 +356,7 @@ class FordpassDataHandler:
             attrs["heading"] = data_metrics.get("heading", {}).get("value", MY_UNSUPPORTED)
         return attrs or None
 
-    def get_gps_tracker_attrs(data, units:UnitSystem):
+    def get_gps_tracker_attrs(data:dict, units:UnitSystem):
         # units will be 'None' in this case (just to let you know)
         position_data = FordpassDataHandler.get_value_for_metrics_key(data, "position")
         attrs = {}
@@ -381,7 +382,7 @@ class FordpassDataHandler:
 
 
     # ALARM attributes
-    def get_alarm_attrs(data, units:UnitSystem):
+    def get_alarm_attrs(data:dict, units:UnitSystem):
         alarm_data = FordpassDataHandler.get_metrics_dict(data, "alarmStatus")
         if alarm_data is None or not isinstance(alarm_data, dict):
             return None
@@ -396,7 +397,7 @@ class FordpassDataHandler:
 
 
     # DOOR_LOCK state
-    def get_door_lock_state(data, prev_state=None):
+    def get_door_lock_state(data:dict, prev_state=None):
         # EXAMPLE data:
 
         # # UNKNOWN
@@ -529,7 +530,7 @@ class FordpassDataHandler:
         else:
             return VEHICLE_LOCK_STATE_UNLOCKED
 
-    def get_door_lock_attrs(data, units:UnitSystem):
+    def get_door_lock_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
         for a_door in data_metrics.get("doorLockStatus", []):
@@ -546,7 +547,7 @@ class FordpassDataHandler:
 
 
     # DOOR_STATUS state + attributes
-    def get_door_status_state(data, prev_state=None):
+    def get_door_status_state(data:dict, prev_state=None):
         return_closed_by_default = True
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "doorStatus" in data_metrics:
@@ -564,7 +565,7 @@ class FordpassDataHandler:
             return "Closed"
         return None
 
-    def get_door_status_attrs(data, units:UnitSystem):
+    def get_door_status_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
         if "doorStatus" in data_metrics:
@@ -586,7 +587,7 @@ class FordpassDataHandler:
 
 
     # WINDOW_POSITION state + attributes
-    def get_window_position_state(data, prev_state=None):
+    def get_window_position_state(data:dict, prev_state=None):
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "windowStatus" in data_metrics:
             for window in data_metrics.get("windowStatus", []):
@@ -596,7 +597,7 @@ class FordpassDataHandler:
             return "Closed"
         return None
 
-    def get_window_position_attrs(data, units:UnitSystem):
+    def get_window_position_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
         for a_window in data_metrics.get("windowStatus", []):
@@ -634,25 +635,25 @@ class FordpassDataHandler:
     #             return "Closed"
     #     return None
     #
-    # def get_driver_window_state(data, prev_state=None):
+    # def get_driver_window_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_specific_window_position(data, "FRONT", "DRIVER")
     #
-    # def get_passenger_window_state(data, prev_state=None):
+    # def get_passenger_window_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_specific_window_position(data, "FRONT", "PASSENGER")
     #
-    # def get_rear_driver_window_state(data, prev_state=None):
+    # def get_rear_driver_window_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_specific_window_position(data, "REAR", "DRIVER")
     #
-    # def get_rear_passenger_window_state(data, prev_state=None):
+    # def get_rear_passenger_window_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_specific_window_position(data, "REAR", "PASSENGER")
 
     # LAST_REFRESH state
-    def get_last_refresh_state(data, prev_state=None):
+    def get_last_refresh_state(data:dict, prev_state=None):
         return dt_util.as_local(dt_util.parse_datetime(data.get(ROOT_UPDTIME, "1970-01-01T00:00:00.000Z")))
 
 
     # ELVEH state + attributes
-    def get_elveh_state(data, prev_state=None):
+    def get_elveh_state(data:dict, prev_state=None):
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "xevBatteryRange" in data_metrics:
             val = data_metrics.get("xevBatteryRange", {}).get("value", MY_UNSUPPORTED)
@@ -660,7 +661,7 @@ class FordpassDataHandler:
                 return round(val, 2)
         return None
 
-    def get_elveh_attrs(data, units:UnitSystem):
+    def get_elveh_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "xevBatteryRange" not in data_metrics:
             return None
@@ -829,13 +830,13 @@ class FordpassDataHandler:
         return departure if departure > now else departure + timedelta(days=7)
 
     # AUTO_UPDATE state + on/off
-    def get_auto_updates_state(data, prev_state):
+    def get_auto_updates_state(data:dict, prev_state=None):
         return (data.get(ROOT_METRICS, {})
                 .get("configurations", {})
                 .get("automaticSoftwareUpdateOptInSetting",{})
                 .get("value", MY_UNSUPPORTED))
 
-    async def on_off_auto_updates(data, vehicle, turn_on:bool) -> bool:
+    async def on_off_auto_updates(data:dict, vehicle, turn_on:bool) -> bool:
         if turn_on:
             return await vehicle.auto_updates_on()
         else:
@@ -843,7 +844,7 @@ class FordpassDataHandler:
 
 
     # ELVEH_CHARGING start/stop cancel/pause
-    # def get_start_stop_charge_switch_state(data, prev_state=None):
+    # def get_start_stop_charge_switch_state(data:dict, prev_state=None):
     #     # we will use a ha switch entity for this, so we need to return "ON" or "OFF"
     #     data_metrics = FordpassDataHandler.get_metrics(data)
     #     val = data_metrics.get("xevPlugChargerStatus", {}).get("value", UNSUPPORTED)
@@ -857,13 +858,13 @@ class FordpassDataHandler:
     #                 return "ON"
     #     return "OFF"
     #
-    # async def on_off_start_stop_charge(data, vehicle, turn_on:bool) -> bool:
+    # async def on_off_start_stop_charge(data:dict, vehicle, turn_on:bool) -> bool:
     #     if turn_on:
     #         return await vehicle.start_charge()
     #     else:
     #         return await vehicle.stop_charge()
 
-    def get_cancel_pause_charge_switch_state(data, prev_state=None):
+    def get_cancel_pause_charge_switch_state(data:dict, prev_state=None):
         # we will use a ha switch entity for this, so we need to return "ON" or "OFF"
         data_metrics = FordpassDataHandler.get_metrics(data)
         val = str(data_metrics.get("xevPlugChargerStatus", {}).get("value", MY_UNSUPPORTED)).upper()
@@ -876,7 +877,7 @@ class FordpassDataHandler:
                     return "ON"
         return "OFF"
 
-    async def on_off_cancel_pause_charge(data, vehicle, turn_on:bool) -> bool:
+    async def on_off_cancel_pause_charge(data:dict, vehicle, turn_on:bool) -> bool:
             if turn_on:
                 return await vehicle.cancel_charge()
             else:
@@ -961,7 +962,7 @@ class FordpassDataHandler:
                             return round(float(a_value), 3)
         return None
 
-    def get_elveh_charging_attrs(data, units:UnitSystem):
+    def get_elveh_charging_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "xevBatteryChargeDisplayStatus" not in data_metrics:
             return None
@@ -1042,7 +1043,7 @@ class FordpassDataHandler:
         return attrs
 
     # ELVEH_CHARGING_power state
-    def get_elveh_charging_power_state(data, prev_state=None):
+    def get_elveh_charging_power_state(data:dict, prev_state=None):
         charging_kw = FordpassDataHandler._get_eleveh_charging_power_from_metrics(
             data_metrics = FordpassDataHandler.get_metrics(data),
             plug_must_be_connected = True)
@@ -1050,7 +1051,7 @@ class FordpassDataHandler:
             return charging_kw
         return None
 
-    def get_elveh_recuperate_power_state(data, prev_state=None):
+    def get_elveh_recuperate_power_state(data:dict, prev_state=None):
         recuperate_kw = FordpassDataHandler._get_eleveh_charging_power_from_metrics(
             data_metrics = FordpassDataHandler.get_metrics(data),
             plug_must_be_connected = False)
@@ -1059,7 +1060,7 @@ class FordpassDataHandler:
         return None
 
     # ELVEH_PLUG attributes
-    def get_elveh_plug_attrs(data, units:UnitSystem):
+    def get_elveh_plug_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "xevPlugChargerStatus" not in data_metrics:
             return None
@@ -1074,7 +1075,7 @@ class FordpassDataHandler:
         return attrs
 
     # EVCC_STATUS state
-    def get_evcc_status_state(data, prev_state=None):
+    def get_evcc_status_state(data:dict, prev_state=None):
         data_metrics = FordpassDataHandler.get_metrics(data)
         val = data_metrics.get("xevPlugChargerStatus", {}).get("value", MY_UNSUPPORTED)
         if val != MY_UNSUPPORTED:
@@ -1095,7 +1096,7 @@ class FordpassDataHandler:
 
 
     # PLUG_AND_CHARGE (Plug & Charge) state + attributes
-    def get_pnc_state(data, prev_state=None):
+    def get_pnc_state(data:dict, prev_state=None):
         pnc_data = data.get(ROOT_PLUG_AND_CHARGE) if isinstance(data, dict) else None
         if not isinstance(pnc_data, dict):
             return MY_UNSUPPORTED
@@ -1108,7 +1109,7 @@ class FordpassDataHandler:
         )
         return "active" if active else "inactive"
 
-    def get_pnc_attrs(data, units):
+    def get_pnc_attrs(data:dict, units:UnitSystem):
         pnc_data = data.get(ROOT_PLUG_AND_CHARGE) if isinstance(data, dict) else None
         if not isinstance(pnc_data, dict):
             return {}
@@ -1135,7 +1136,7 @@ class FordpassDataHandler:
 
 
     # ZONE_LIGHTING state + attributes
-    def get_zone_lighting_state(data, prev_state=None):
+    def get_zone_lighting_state(data:dict, prev_state=None):
         # "pttb-power-mode-change-event": {
         #     "updateTime": "2025-06-12T21:45:25Z",
         #     "oemData": {
@@ -1169,7 +1170,7 @@ class FordpassDataHandler:
                 return ZONE_LIGHTS_VALUE_OFF
         return None
 
-    def get_zone_lighting_attrs(data, units:UnitSystem):
+    def get_zone_lighting_attrs(data:dict, units:UnitSystem):
         oem_data = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-power-mode-change-event", {}).get("oemData", {})
         if len(oem_data) == 0:
             return None
@@ -1183,11 +1184,11 @@ class FordpassDataHandler:
                         attrs[FordpassDataHandler.to_camel(key)] = value
             return attrs
 
-    async def set_zone_lighting(data, vehicle, target_value: str, current_value:str) -> bool:
+    async def set_zone_lighting(data:dict, vehicle, target_value: str, current_value:str) -> bool:
         return await vehicle.set_zone_lighting(target_value, current_value)
 
     # PTTP helpers...
-    def get_pttb_state(data, pttp_key:str, pttb_oem_data=None, default=None):
+    def get_pttb_state(data:dict, pttp_key:str, pttb_oem_data=None, default=None):
         if pttb_oem_data is None:
             pttb_oem_data = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {}).get("oemData", {})
 
@@ -1205,7 +1206,7 @@ class FordpassDataHandler:
         return default
 
     # PRO_POWER (fault_status) attributes
-    def get_pttb_fault_status_attrs(data, units:UnitSystem):
+    def get_pttb_fault_status_attrs(data:dict, units:UnitSystem):
         pttb_event = FordpassDataHandler.get_events(data).get("customEvents", {}).get("pttb-update-status-event", {})
         pttb_oem_data = pttb_event.get("oemData", {})
         if len(pttb_oem_data) == 0:
@@ -1237,12 +1238,12 @@ class FordpassDataHandler:
         return val
 
     # REMOTE_START state + on_off
-    def get_remote_start_state(data, prev_state=None):
+    def get_remote_start_state(data:dict, prev_state=None):
         val = FordpassDataHandler._get_remote_start_countdown_with_expire_date_check(data) > 0
         return "ON" if val else "OFF"
 
     # this was 'IGNITION' switch - we keep the key name for compatibility...
-    async def on_off_remote_start(data, vehicle, turn_on:bool) -> bool:
+    async def on_off_remote_start(data:dict, vehicle, turn_on:bool) -> bool:
         if turn_on:
             return await vehicle.remote_start()
         else:
@@ -1250,25 +1251,25 @@ class FordpassDataHandler:
 
 
     # REMOTE_START_STATUS state + attributes
-    def get_remote_start_status_state(data, prev_state=None):
+    def get_remote_start_status_state(data:dict, prev_state=None):
         val = FordpassDataHandler._get_remote_start_countdown_with_expire_date_check(data) > 0
         return REMOTE_START_STATE_ACTIVE if val else REMOTE_START_STATE_INACTIVE
 
-    def get_remote_start_status_attrs(data, units:UnitSystem):
+    def get_remote_start_status_attrs(data:dict, units:UnitSystem):
         return {"countdown": FordpassDataHandler.get_value_for_metrics_key(data, "remoteStartCountdownTimer", 0)}
 
 
     # REMOTE_START_COUNTDOWN state
-    def get_remote_start_countdown_state(data, prev_state=None):
+    def get_remote_start_countdown_state(data:dict, prev_state=None):
         return FordpassDataHandler.get_value_for_metrics_key(data, "remoteStartCountdownTimer", 0)
 
 
     # MESSAGES state + attributes
-    def get_messages_state(data, prev_state=None):
+    def get_messages_state(data:dict, prev_state=None):
         messages = data.get(ROOT_MESSAGES)
         return len(messages) if messages is not None else None
 
-    def get_messages_attrs(data, units:UnitSystem):
+    def get_messages_attrs(data:dict, units:UnitSystem):
         attrs = {}
         msg_data = data.get(ROOT_MESSAGES, [])
         if len(msg_data) > 0:
@@ -1284,7 +1285,7 @@ class FordpassDataHandler:
 
 
     # DIESEL_SYSTEM_STATUS attributes
-    def get_diesel_system_status_attrs(data, units:UnitSystem):
+    def get_diesel_system_status_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
         if data_metrics.get("indicators", {}).get("dieselExhaustOverTemp", {}).get("value") is not None:
@@ -1306,7 +1307,7 @@ class FordpassDataHandler:
 
 
     # EXHAUST_FLUID_LEVEL attributes
-    def get_exhaust_fluid_level_attrs(data, units:UnitSystem):
+    def get_exhaust_fluid_level_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
 
@@ -1324,7 +1325,7 @@ class FordpassDataHandler:
 
 
     # SPEED attributes
-    def get_speed_attrs(data, units:UnitSystem):
+    def get_speed_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
 
@@ -1352,10 +1353,10 @@ class FordpassDataHandler:
 
 
     # INDICATORS state + attributes
-    def get_indicators_state(data, prev_state=None):
+    def get_indicators_state(data:dict, prev_state=None):
         return sum(1 for indicator in FordpassDataHandler.get_metrics(data).get("indicators", {}).values() if indicator.get("value"))
 
-    def get_indicators_attrs(data, units:UnitSystem):
+    def get_indicators_attrs(data:dict, units:UnitSystem):
         data_metrics = FordpassDataHandler.get_metrics(data)
         attrs = {}
 
@@ -1375,39 +1376,39 @@ class FordpassDataHandler:
     #     return data_metrics.get("indicators", {}).get(indicator_key, {}).get("value")
     #
     # # Individual indicator warning sensors
-    # def get_check_engine_light_state(data, prev_state=None):
+    # def get_check_engine_light_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "checkEngineLight")
     #
-    # def get_brake_system_warning_state(data, prev_state=None):
+    # def get_brake_system_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "brakeSystemWarning")
     #
-    # def get_abs_warning_state(data, prev_state=None):
+    # def get_abs_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "absWarning")
     #
-    # def get_airbag_warning_state(data, prev_state=None):
+    # def get_airbag_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "airbagWarning")
     #
-    # def get_low_fuel_warning_state(data, prev_state=None):
+    # def get_low_fuel_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "lowFuelWarning")
     #
-    # def get_low_battery_warning_state(data, prev_state=None):
+    # def get_low_battery_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "lowBatteryWarning")
     #
-    # def get_traction_control_warning_state(data, prev_state=None):
+    # def get_traction_control_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "tractionControlWarning")
     #
-    # def get_engine_fault_warning_state(data, prev_state=None):
+    # def get_engine_fault_warning_state(data:dict, prev_state=None):
     #     return FordpassDataHandler.get_indicator_state(data, "engineFaultIndicator")
 
     # OUTSIDE_TEMP attributes
-    def get_outside_temp_attrs(data, units:UnitSystem):
+    def get_outside_temp_attrs(data:dict, units:UnitSystem):
         ambient_temp = FordpassDataHandler.get_value_for_metrics_key(data, "ambientTemp")
         if isinstance(ambient_temp, Number):
             return {"ambientTemp": FordpassDataHandler.localize_temperature(ambient_temp, units)}
         return None
 
     # PARKING_BRAKE attribute
-    def get_parking_brake_attrs(data, units:UnitSystem):
+    def get_parking_brake_attrs(data:dict, units:UnitSystem):
         parking_brake_data = FordpassDataHandler.get_metrics_dict(data, "parkingBrakeStatus")
         if parking_brake_data is None or not isinstance(parking_brake_data, dict):
             return None
@@ -1417,7 +1418,7 @@ class FordpassDataHandler:
         return attrs or None
 
     # CABIN_TEMP state + attributes (from trip data)
-    def get_cabin_temperature_state(data, prev_state=None):
+    def get_cabin_temperature_state(data:dict, prev_state=None):
         data_events = FordpassDataHandler.get_events(data)
         if "customEvents" in data_events:
             trip_data_str = data_events.get("customEvents", {}).get("xev-key-off-trip-segment-data", {}).get("oemData", {}).get("trip_data", {}).get("stringArrayValue", [])
@@ -1427,7 +1428,7 @@ class FordpassDataHandler:
                     return tripData["cabin_temperature"]
         return None
 
-    def get_cabin_temperature_attrs(data, units:UnitSystem):
+    def get_cabin_temperature_attrs(data:dict, units:UnitSystem):
         data_events = FordpassDataHandler.get_events(data)
         attrs = {}
         if "customEvents" in data_events:
@@ -1442,7 +1443,7 @@ class FordpassDataHandler:
 
 
     # LAST_ENERGY_CONSUMED state + attributes (from trip data)
-    def get_last_energy_consumed_state(data, prev_state=None):
+    def get_last_energy_consumed_state(data:dict, prev_state=None):
         data_events = FordpassDataHandler.get_events(data)
         if "customEvents" in data_events:
             trip_data_str = data_events.get("customEvents", {}).get("xev-key-off-trip-segment-data", {}).get("oemData", {}).get("trip_data", {}).get("stringArrayValue", [])
@@ -1452,7 +1453,7 @@ class FordpassDataHandler:
                     return round(float(tripData["energy_consumed"]), 3)
         return None
 
-    def get_last_energy_consumed_attrs(data, units:UnitSystem):
+    def get_last_energy_consumed_attrs(data:dict, units:UnitSystem):
         data_events = FordpassDataHandler.get_events(data)
         attrs = {}
         if "customEvents" in data_events:
@@ -1476,7 +1477,7 @@ class FordpassDataHandler:
 
 
     # # BATTERY_VOLTAGE state (12V primary battery)
-    # def get_battery_voltage_state(data, prev_state=None):
+    # def get_battery_voltage_state(data:dict, prev_state=None):
     #     data_metrics = FordpassDataHandler.get_metrics(data)
     #     if "batteryVoltage" in data_metrics:
     #         if data_metrics["batteryVoltage"].get("vehicleBattery", MY_UNDEFINED).lower() == "primary_battery":
@@ -1484,7 +1485,7 @@ class FordpassDataHandler:
     #     return None
     #
     # # BATTERY_LOAD_STATUS state (12V primary battery)
-    # def get_battery_load_status_state(data, prev_state=None):
+    # def get_battery_load_status_state(data:dict, prev_state=None):
     #     data_metrics = FordpassDataHandler.get_metrics(data)
     #     if "batteryLoadStatus" in data_metrics:
     #         if data_metrics["batteryLoadStatus"].get("vehicleBattery", MY_UNDEFINED).lower() == "primary_battery":
@@ -1492,7 +1493,7 @@ class FordpassDataHandler:
     #     return None
 
     # LAST_ENERGY_TRANSFER_LOG_ENTRY state + attributes (from energy_transfer_logs)
-    def get_energy_transfer_log_state(data, prev_state=None):
+    def get_energy_transfer_log_state(data:dict, prev_state=None):
         # {
         #     "id": "a_entry_id_here",
         #     "deviceId": "VIN-HERE",
@@ -1556,7 +1557,7 @@ class FordpassDataHandler:
                 return round(float(entry["energyConsumed"]), 3)
         return None
 
-    def get_energy_transfer_log_attrs(data, units:UnitSystem):
+    def get_energy_transfer_log_attrs(data:dict, units:UnitSystem):
         log_list = FordpassDataHandler.get_energy_transfer_logs_list(data)
         if not isinstance(log_list, list) or not log_list:
             return None
@@ -1580,7 +1581,7 @@ class FordpassDataHandler:
 
 
     # GLOBAL_AC_CURRENT_LIMIT state + set_value
-    def get_global_ac_current_limit_state(data, prev_state=None):
+    def get_global_ac_current_limit_state(data:dict, prev_state=None):
         cm_data = FordpassDataHandler.get_metrics_dict(data, "customMetrics")
         if cm_data is not None:
             for a_key in cm_data:
@@ -1588,14 +1589,14 @@ class FordpassDataHandler:
                     return cm_data.get(a_key, {}).get("value")
         return None
 
-    async def set_global_ac_current_limit(data, vehicle, target_value: str, current_value:str):
+    async def set_global_ac_current_limit(data:dict, vehicle, target_value: str, current_value:str):
         # we don't need the data here - since we do not fetch additional info from it
         # - instead we try to set the value directly...
         return await vehicle.set_charge_settings("globalCurrentLimit", target_value)
 
 
     # GLOBAL_DC_POWER_LIMIT state + set_value
-    def get_global_dc_power_limit_state(data, prev_state=None):
+    def get_global_dc_power_limit_state(data:dict, prev_state=None):
         cm_data = FordpassDataHandler.get_metrics_dict(data, "customMetrics")
         if cm_data is not None:
             for a_key in cm_data:
@@ -1603,14 +1604,14 @@ class FordpassDataHandler:
                     return cm_data.get(a_key, {}).get("value")
         return None
 
-    async def set_global_dc_power_limit(data, vehicle, target_value: str, current_value:str):
+    async def set_global_dc_power_limit(data:dict, vehicle, target_value: str, current_value:str):
         # we don't need the data here - since we do not fetch additional info from it
         # - instead, we try to set the value directly...
         return await vehicle.set_charge_settings("globalDCPowerLimit", target_value)
 
 
     # GLOBAL_TARGET_SOC state + set_value
-    def get_global_target_soc_state(data, prev_state=None):
+    def get_global_target_soc_state(data:dict, prev_state=None):
         cm_data = FordpassDataHandler.get_metrics_dict(data, "customMetrics")
         if cm_data is not None:
             for a_key in cm_data:
@@ -1622,14 +1623,14 @@ class FordpassDataHandler:
                         return ce_data.get("target_soc", {}).get("longValue", None)
         return None
 
-    async def set_global_target_soc(data, vehicle, target_value: str, current_value:str):
+    async def set_global_target_soc(data:dict, vehicle, target_value: str, current_value:str):
         # we don't need the data here - since we do not fetch additional info from it
         # - instead we try to set the value directly...
         return await vehicle.set_charge_settings("globalTargetSoc", target_value)
 
 
     # ELVEH_TARGET_CHARGE name + state + set_value
-    def get_elev_target_charge_name(data, index:int = 0):
+    def get_elev_target_charge_name(data:dict, index:int = 0):
         all_pct_data = FordpassDataHandler.get_preferred_charge_times(data)
         if len(all_pct_data) > index:
             ets_data_at_idx = list(all_pct_data.values())[index]
@@ -1637,7 +1638,7 @@ class FordpassDataHandler:
         else:
             return MY_UNSUPPORTED
 
-    def is_elev_target_charge_supported(data, index:int = 0):
+    def is_elev_target_charge_supported(data:dict, index:int = 0):
         all_pct_data = FordpassDataHandler.get_preferred_charge_times(data)
         if len(all_pct_data) > index:
             ets_data_at_idx = list(all_pct_data.values())[index]
@@ -1647,7 +1648,7 @@ class FordpassDataHandler:
                         return True
         return False
 
-    def get_elev_target_charge_state(data, index:int = 0):
+    def get_elev_target_charge_state(data:dict, index:int = 0):
         all_pct_data = FordpassDataHandler.get_preferred_charge_times(data)
         if len(all_pct_data) > index:
             pct_data_at_idx = list(all_pct_data.values())[index]
@@ -1656,7 +1657,7 @@ class FordpassDataHandler:
             #_LOGGER.debug(f"get_elev_target_charge_state(): No 'preferred_charge_times' data found for index: {index} in: {len(all_pct_data)}")
             return MY_UNSUPPORTED
 
-    async def set_elev_target_charge(data, vehicle, target_value, current_value:str):
+    async def set_elev_target_charge(data:dict, vehicle, target_value, current_value:str):
         all_pct_data = FordpassDataHandler.get_preferred_charge_times(data)
         if len(all_pct_data) > 0:
             pct_data_at_idx_0 = next(iter(all_pct_data.values()))
@@ -1664,7 +1665,7 @@ class FordpassDataHandler:
         else:
             return False
 
-    async def set_elev_target_charge_alt1(data, vehicle, target_value, current_value:str):
+    async def set_elev_target_charge_alt1(data:dict, vehicle, target_value, current_value:str):
         all_pct_data = FordpassDataHandler.get_preferred_charge_times(data)
         if len(all_pct_data) > 1:
             pct_data_at_idx = list(all_pct_data.values())[1]
@@ -1672,7 +1673,7 @@ class FordpassDataHandler:
         else:
             return False
 
-    async def set_elev_target_charge_alt2(data, vehicle, target_value, current_value:str):
+    async def set_elev_target_charge_alt2(data:dict, vehicle, target_value, current_value:str):
         all_pct_data = FordpassDataHandler.get_preferred_charge_times(data)
         if len(all_pct_data) > 2:
             pct_data_at_idx = list(all_pct_data.values())[2]
@@ -1723,7 +1724,7 @@ class FordpassDataHandler:
 
 
     # RCC (remote climate control) state
-    def get_rcc_state(data, rcc_key):
+    def get_rcc_state(data:dict, rcc_key):
         value_list = data.get(ROOT_REMOTE_CLIMATE_CONTROL, {}).get("rccUserProfiles", [])
         if value_list is None or isinstance(value_list, (str, bytes)) or not isinstance(value_list, Iterable):
             return MY_UNSUPPORTED
@@ -1741,7 +1742,7 @@ class FordpassDataHandler:
         return MY_UNSUPPORTED
 
     # number(s) for the RCC
-    async def set_rcc_SetPointTemp_Rq(data, vehicle, target_value: str, current_value:str):
+    async def set_rcc_SetPointTemp_Rq(data:dict, vehicle, target_value: str, current_value:str):
         if target_value.lower() != "hi" and target_value.lower() != "lo":
             if not (target_value.endswith("0") or target_value.endswith("5")):
                 _LOGGER.info(f"RCC SetPointTemp_Rq: target_value {target_value} is not a valid value, must end with 0 or 5")
@@ -1749,24 +1750,24 @@ class FordpassDataHandler:
         return await FordpassDataHandler.set_rcc_int("SetPointTemp_Rq", data, vehicle, target_value.replace('.', '_'))
 
     # switches for the RCC
-    async def on_off_rcc_RccRearDefrost_Rq(data, vehicle, turn_on:bool):
+    async def on_off_rcc_RccRearDefrost_Rq(data:dict, vehicle, turn_on:bool):
         return await FordpassDataHandler.set_rcc_int("RccRearDefrost_Rq", data, vehicle, "On" if turn_on else "Off")
-    async def on_off_rcc_RccHeatedWindshield_Rq(data, vehicle, turn_on:bool):
+    async def on_off_rcc_RccHeatedWindshield_Rq(data:dict, vehicle, turn_on:bool):
         return await FordpassDataHandler.set_rcc_int("RccHeatedWindshield_Rq", data, vehicle, "On" if turn_on else "Off")
-    async def on_off_rcc_RccHeatedSteeringWheel_Rq(data, vehicle, turn_on:bool):
+    async def on_off_rcc_RccHeatedSteeringWheel_Rq(data:dict, vehicle, turn_on:bool):
         return await FordpassDataHandler.set_rcc_int("RccHeatedSteeringWheel_Rq", data, vehicle, "On" if turn_on else "Off")
 
     # selects for the RCC
     # to support HA translations for select-entities, all options must be lowercase!
     # but the Ford API using strings like 'Heated2' or 'Cooled2' - so we need to convert the
     # first letter of the 'target_value' (a select entity option) to uppercase.
-    async def set_rcc_RccLeftRearClimateSeat_Rq(data, vehicle, target_value: str, current_value:str):
+    async def set_rcc_RccLeftRearClimateSeat_Rq(data:dict, vehicle, target_value: str, current_value:str):
         return await FordpassDataHandler.set_rcc_int("RccLeftRearClimateSeat_Rq", data, vehicle, target_value[0].upper() + target_value[1:])
-    async def set_rcc_RccLeftFrontClimateSeat_Rq(data, vehicle, target_value: str, current_value:str):
+    async def set_rcc_RccLeftFrontClimateSeat_Rq(data:dict, vehicle, target_value: str, current_value:str):
         return await FordpassDataHandler.set_rcc_int("RccLeftFrontClimateSeat_Rq", data, vehicle, target_value[0].upper() + target_value[1:])
-    async def set_rcc_RccRightRearClimateSeat_Rq(data, vehicle, target_value: str, current_value:str):
+    async def set_rcc_RccRightRearClimateSeat_Rq(data:dict, vehicle, target_value: str, current_value:str):
         return await FordpassDataHandler.set_rcc_int("RccRightRearClimateSeat_Rq", data, vehicle, target_value[0].upper() + target_value[1:])
-    async def set_rcc_RccRightFrontClimateSeat_Rq(data, vehicle, target_value: str, current_value:str):
+    async def set_rcc_RccRightFrontClimateSeat_Rq(data:dict, vehicle, target_value: str, current_value:str):
         return await FordpassDataHandler.set_rcc_int("RccRightFrontClimateSeat_Rq", data, vehicle, target_value[0].upper() + target_value[1:])
 
     async def set_rcc_int(rcc_key:str, data:dict, vehicle, new_value: str) -> bool:
@@ -1800,7 +1801,7 @@ class FordpassDataHandler:
         return await vehicle.set_rcc(rcc_dict, list_data)
 
     # DEVICE_CONNECTIVITY state
-    def get_device_connectivity_state(data, prev_state=None):
+    def get_device_connectivity_state(data:dict, prev_state=None):
         state = FordpassDataHandler.get_states(data).get("deviceConnectivity", {}).get("value", {}).get("toState", MY_UNSUPPORTED)
         if state.upper() == "CONNECTED":
             return "CONNECTED"
@@ -1810,7 +1811,7 @@ class FordpassDataHandler:
             return state
 
     # DEPARTURE_SCHEDULE ON/OFF SWITCH
-    def get_departure_times_state(data, prev_state=None):
+    def get_departure_times_state(data:dict, prev_state=None):
         departure_schedules_setting_obj = FordpassDataHandler.get_metrics_dict(data, "configurations").get("xevDepartureSchedulesSetting", {}).get("value", {})
         if departure_schedules_setting_obj.get("departureScheduleFeatureStatus", "ON").upper() == "OFF":
             return False
@@ -1825,7 +1826,7 @@ class FordpassDataHandler:
 
             return False
 
-    async def on_off_departure_times(data, vehicle, turn_on:bool) -> bool:
+    async def on_off_departure_times(data:dict, vehicle, turn_on:bool) -> bool:
         if turn_on:
             return await vehicle.departure_times_enable()
         else:
@@ -1848,7 +1849,7 @@ class FordpassDataHandler:
             return None
         return telemetry if isinstance(telemetry, dict) else None
 
-    def get_firmware_update_status_state(data, prev_state=None):
+    def get_firmware_update_status_state(data:dict, prev_state=None):
         states = FordpassDataHandler.get_states(data)
         to_state = states.get("deployment", {}).get("value", {}).get("toState")
         if to_state is None:
@@ -1857,7 +1858,7 @@ class FordpassDataHandler:
             return MY_UNSUPPORTED
         return OTA_DEPLOYMENT_STATE_MAP.get(to_state, "unknown")
 
-    def get_firmware_update_status_attrs(data, units):
+    def get_firmware_update_status_attrs(data:dict, units:UnitSystem):
         states = FordpassDataHandler.get_states(data)
         deployment = states.get("deployment", {})
         attrs = {}
@@ -1893,7 +1894,7 @@ class FordpassDataHandler:
     # rough heuristic: is the vehicle currently in good enough shape (12V battery, time window) to
     # survive an OTA flash without it being aborted mid-install? thresholds are a first guess based on
     # real observed sessions (12V SoC ~44-67%, safeUpdateTime ~420-492s) - revisit if more data surfaces
-    def get_ota_readiness_state(data, prev_state=None):
+    def get_ota_readiness_state(data:dict, prev_state=None):
         telemetry = FordpassDataHandler._get_ota_deployment_telemetry(data)
         if telemetry is None:
             return MY_UNSUPPORTED
@@ -1910,7 +1911,7 @@ class FordpassDataHandler:
 
         return "ready"
 
-    def get_ota_readiness_attrs(data, units):
+    def get_ota_readiness_attrs(data:dict, units:UnitSystem):
         telemetry = FordpassDataHandler._get_ota_deployment_telemetry(data)
         if telemetry is None:
             return {}
@@ -1924,7 +1925,7 @@ class FordpassDataHandler:
     # the weekly OTA activation window is only available via states.commands.getASUSettingsCommand -
     # this gets populated whenever ANY client (FordPass app or us) asked Ford for it, we don't have to
     # request it ourselves
-    def get_ota_schedule_state(data, prev_state=None):
+    def get_ota_schedule_state(data:dict, prev_state=None):
         oem_data = (FordpassDataHandler.get_states(data)
                     .get("commands", {})
                     .get("getASUSettingsCommand", {})
@@ -1966,7 +1967,7 @@ class FordpassDataHandler:
         local_tz = datetime.now().astimezone().tzinfo
         return next_activation.replace(tzinfo=local_tz)
 
-    def get_ota_schedule_attrs(data, units):
+    def get_ota_schedule_attrs(data:dict, units:UnitSystem):
         oem_data = (FordpassDataHandler.get_states(data)
                     .get("commands", {})
                     .get("getASUSettingsCommand", {})
@@ -1996,7 +1997,7 @@ class FordpassDataHandler:
 
 
     # OTA_RELEASE_NOTES (OTA details & release notes) state + attributes
-    def get_ota_release_notes_state(data, prev_state=None):
+    def get_ota_release_notes_state(data:dict, prev_state=None):
         ota_data = data.get(ROOT_OTA_RELEASE_NOTES) if isinstance(data, dict) else None
         if not isinstance(ota_data, dict) or len(ota_data) == 0:
             return MY_UNSUPPORTED
@@ -2029,7 +2030,7 @@ class FordpassDataHandler:
 
         return MY_UNSUPPORTED
 
-    def get_ota_release_notes_attrs(data, units):
+    def get_ota_release_notes_attrs(data:dict, units:UnitSystem):
         ota_data = data.get(ROOT_OTA_RELEASE_NOTES) if isinstance(data, dict) else None
         if not isinstance(ota_data, dict):
             return {}
@@ -2050,7 +2051,7 @@ class FordpassDataHandler:
 
 
     # VEH image...
-    def get_vehicle_image_url(data, prev_state=None):
+    def get_vehicle_image_url(data:dict, prev_state=None):
         veh_obj = FordpassDataHandler.get_vehicle(data)
         if veh_obj:
             return veh_obj.get("profile",{}).get("vehicleImage", None)
@@ -2073,7 +2074,7 @@ class FordpassDataHandler:
             return {}
         return event
 
-    def get_last_firmware_update_state(data, prev_state=None):
+    def get_last_firmware_update_state(data:dict, prev_state=None):
         config_update_event = FordpassDataHandler.get_configuration_update_event(data)
         update_time = config_update_event.get("updateTime")
         if update_time is None:
@@ -2084,7 +2085,7 @@ class FordpassDataHandler:
             _LOGGER.debug(f"get_last_firmware_update_state(): could not parse datetime: '{update_time}', error: {ex}")
             return None
 
-    def get_last_firmware_update_attrs(data, units):
+    def get_last_firmware_update_attrs(data:dict, units:UnitSystem):
         config_update_event = FordpassDataHandler.get_configuration_update_event(data)
         if not config_update_event:
             return {}
@@ -2107,7 +2108,7 @@ class FordpassDataHandler:
         }
 
     # DEPARTURE_SCHEDULE SENSOR & SERVICE stuff
-    def get_departure_schedules_state(data, prev_state=None):
+    def get_departure_schedules_state(data:dict, prev_state=None):
         ev_attrs = FordpassDataHandler.get_elveh_attrs(data, units=None)
         if ev_attrs is not None and len(ev_attrs) > 0:
             # 2026-04-13 10:30:00
@@ -2128,7 +2129,7 @@ class FordpassDataHandler:
                             _LOGGER.debug(f"get_departure_schedules_state(): could not parse datetime: '{val}', error: {ex}")
         return None
 
-    def get_departure_schedules_attrs(data, units:UnitSystem):
+    def get_departure_schedules_attrs(data:dict, units:UnitSystem):
         departure_schedules_list = FordpassDataHandler._convert_departure_schedules_setting(data)
         # in the sensor attribute, we will display the 'dayOfWeek' in lower case, since
         # in the service we also must use 'lc' in the options (in order to support translations)
@@ -2358,12 +2359,12 @@ class FordpassDataHandler:
             _LOGGER.warning(f"delete_departure_schedule_by_schedule_ids(): Failed to update departure schedule for day(s) {schedule_id_list}")
 
     # TRAILER_LIGHT_CHECK stuff
-    def get_trailer_light_check_state(data, prev_state=None):
+    def get_trailer_light_check_state(data:dict, prev_state=None):
         # currently it's unknown if the backend will provide the informaton if the trailer light check is
         # running (or not)
         return False
 
-    async def on_off_trailer_light_check(data, vehicle, turn_on:bool) -> bool:
+    async def on_off_trailer_light_check(data:dict, vehicle, turn_on:bool) -> bool:
         if turn_on:
             return await vehicle.trailer_light_check_enable()
         else:
@@ -2374,7 +2375,7 @@ class FordpassDataHandler:
     #####################################
 
     # DEEPSLEEP state
-    def get_deepsleep_state(data, prev_state=None):
+    def get_deepsleep_state(data:dict, prev_state=None):
         state = FordpassDataHandler.get_states(data).get("commandPreclusion", {}).get("value", {}).get("toState", MY_UNSUPPORTED)
         if state.upper() == "COMMANDS_PRECLUDED":
             return "ACTIVE"
@@ -2390,7 +2391,7 @@ class FordpassDataHandler:
         guard_status_data = data.get("guardstatus", {})
         return "returnCode" in guard_status_data and guard_status_data["returnCode"] == 200
 
-    def get_guard_mode_state(data, prev_state=None):
+    def get_guard_mode_state(data:dict, prev_state=None):
         # marq24: need to find a vehicle that still supports 'guard' mode to test this...
         # Need to find the correct response for enabled vs. disabled, so this may be spotty at the moment
         guard_status_data = data.get("guardstatus", {})
@@ -2403,7 +2404,7 @@ class FordpassDataHandler:
             return MY_UNSUPPORTED
         return MY_UNSUPPORTED
 
-    async def on_off_guard_mode(data, vehicle, turn_on:bool) -> bool:
+    async def on_off_guard_mode(data:dict, vehicle, turn_on:bool) -> bool:
         if turn_on:
             return await vehicle.set_guard_mode()
         else:
@@ -2412,10 +2413,10 @@ class FordpassDataHandler:
 
     # BUTTON actions
     ##################
-    async def reload_data(coordinator, vehicle):
+    async def reload_data(coordinator:DataUpdateCoordinator, vehicle):
         await coordinator.force_async_update_now()
 
-    async def request_update_and_reload(coordinator, vehicle):
+    async def request_update_and_reload(coordinator:DataUpdateCoordinator, vehicle):
         # this is the BUTTON implementation
         force_val = False
         coord_data = coordinator.data
@@ -2428,28 +2429,28 @@ class FordpassDataHandler:
 
         await vehicle.request_update(force=force_val)
 
-    async def update_etl(coordinator, vehicle):
+    async def update_etl(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.update_energy_transfer_logs_int(update_coordinator=True)
 
-    async def lock_vehicle(coordinator, vehicle):
+    async def lock_vehicle(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.lock()
 
-    async def unlock_vehicle(coordinator, vehicle):
+    async def unlock_vehicle(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.unlock()
 
-    async def honk_and_light_short(coordinator, vehicle):
+    async def honk_and_light_short(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.honk_and_light(duration=HONK_AND_FLASH.SHORT)
 
-    async def honk_and_light(coordinator, vehicle):
+    async def honk_and_light(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.honk_and_light(duration=HONK_AND_FLASH.DEFAULT)
 
-    async def honk_and_light_long(coordinator, vehicle):
+    async def honk_and_light_long(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.honk_and_light(duration=HONK_AND_FLASH.LONG)
 
-    async def extend_remote_start(coordinator, vehicle):
+    async def extend_remote_start(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.remote_start()
 
-    async def messages_delete_last(coordinator, vehicle):
+    async def messages_delete_last(coordinator:DataUpdateCoordinator, vehicle):
         msgs = coordinator.data.get(ROOT_MESSAGES, {})
         if len(msgs) > 0:
             message_ids = [int(message['messageId']) for message in msgs if (len(message['relevantVin']) == 0 or message['relevantVin'] == vehicle.vin)]
@@ -2459,7 +2460,7 @@ class FordpassDataHandler:
                     return True
         return False
 
-    async def messages_delete_all(coordinator, vehicle):
+    async def messages_delete_all(coordinator:DataUpdateCoordinator, vehicle):
         msgs = coordinator.data.get(ROOT_MESSAGES, {})
         if len(msgs) > 0:
             message_ids = [int(message['messageId']) for message in msgs if (len(message['relevantVin']) == 0 or message['relevantVin'] == vehicle.vin)]
@@ -2490,29 +2491,29 @@ class FordpassDataHandler:
         return False
 
     # # Window control handlers (master open/close all windows)
-    # async def open_all_windows(coordinator, vehicle):
+    # async def open_all_windows(coordinator:DataUpdateCoordinator, vehicle):
     #     return await vehicle.open_all_windows()
     #
-    # async def close_all_windows(coordinator, vehicle):
+    # async def close_all_windows(coordinator:DataUpdateCoordinator, vehicle):
     #     return await vehicle.close_all_windows()
 
     # just for development purposes...
-    async def start_charge_vehicle(coordinator, vehicle):
+    async def start_charge_vehicle(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.start_charge()
-    async def stop_charge_vehicle(coordinator, vehicle):
+    async def stop_charge_vehicle(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.stop_charge()
-    async def cancel_charge_vehicle(coordinator, vehicle):
+    async def cancel_charge_vehicle(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.cancel_charge()
-    async def pause_charge_vehicle(coordinator, vehicle):
+    async def pause_charge_vehicle(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.pause_charge()
 
-    async def trailer_light_check_enable(coordinator, vehicle):
+    async def trailer_light_check_enable(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.trailer_light_check_enable()
 
-    async def trailer_light_check_disable(coordinator, vehicle):
+    async def trailer_light_check_disable(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.trailer_light_check_disable()
 
-    async def pro_power_refresh(coordinator, vehicle):
+    async def pro_power_refresh(coordinator:DataUpdateCoordinator, vehicle):
         await vehicle.ppo_refresh_continuous()
 
     # ── Ford Wallbox / Charge Station (api/wallbox/v1) ────────────────────
@@ -2531,7 +2532,7 @@ class FordpassDataHandler:
     # will be generated - this is something that is already prepared...
     # But I would NEED sample response data for all the requests, from the
     # 'bridge.req_wallbox_data()'
-    def get_wallbox_chargepoints(data) -> list[dict]:
+    def get_wallbox_chargepoints(data:dict) -> list[dict]:
         """Return merged list of owned + shared Ford Charge Stations (owned first)."""
         wb = data.get(ROOT_WALLBOX) if isinstance(data, dict) else None
         if not isinstance(wb, dict):
@@ -2569,7 +2570,7 @@ class FordpassDataHandler:
                 return val.strip()
         return None
 
-    def get_primary_wallbox(data) -> dict | None:
+    def get_primary_wallbox(data:dict) -> dict | None:
         """Return the primary Ford Charge Station (owned first, else first shared)."""
         chargepoints = FordpassDataHandler.get_wallbox_chargepoints(data)
         return chargepoints[0] if chargepoints else None
@@ -2589,7 +2590,7 @@ class FordpassDataHandler:
             return detail
         return {}
 
-    def _get_wallbox_status_entry(data, station_id: str | None) -> dict:
+    def _get_wallbox_status_entry(data:dict, station_id: str | None) -> dict:
         """Find the live status entry matching station_id in ROOT_WALLBOX['statuses']."""
         if not station_id:
             return {}
@@ -2625,7 +2626,7 @@ class FordpassDataHandler:
                     return entry
         return {}
 
-    def get_wallbox_state(data, prev_state=None, additional_id:str = None):
+    def get_wallbox_state(data:dict, prev_state=None, additional_id:str = None):
         """Return live status string for the primary Ford Charge Station."""
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
@@ -2641,7 +2642,7 @@ class FordpassDataHandler:
                     return val.strip()
         return "unknown"
 
-    def get_wallbox_attrs(data, units: UnitSystem, additional_id:str = None):
+    def get_wallbox_attrs(data:dict, units: UnitSystem, additional_id:str = None):
         """Return attributes for the primary Ford Charge Station (plus summary if multiple)."""
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         chargepoints = FordpassDataHandler.get_wallbox_chargepoints(data)
@@ -2716,7 +2717,7 @@ class FordpassDataHandler:
             attrs["chargePoints"] = summary
         return attrs
 
-    def get_wallbox_availability_state(data, prev_state=None, additional_id:str=None):
+    def get_wallbox_availability_state(data:dict, prev_state=None, additional_id:str=None):
         """Return True if primary Ford Charge Station is enabled/Operative, False if disabled/Inoperative, else None."""
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
@@ -2738,7 +2739,7 @@ class FordpassDataHandler:
                     return False
         return None
 
-    async def on_off_wallbox_availability(data, vehicle, turn_on: bool, additional_id:str=None) -> bool:
+    async def on_off_wallbox_availability(data:dict, vehicle, turn_on: bool, additional_id:str=None) -> bool:
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
         station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None
@@ -2746,7 +2747,7 @@ class FordpassDataHandler:
             return False
         return await vehicle.wallbox_set_availability(station_id, turn_on)
 
-    def get_wallbox_max_charge_rate_state(data, prev_state=None, additional_id:str=None):
+    def get_wallbox_max_charge_rate_state(data:dict, prev_state=None, additional_id:str=None):
         """Return current max charge rate (amps) for the primary Ford Charge Station."""
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(data)
@@ -2765,7 +2766,7 @@ class FordpassDataHandler:
                         continue
         return None
 
-    async def set_wallbox_max_charge_rate(data, vehicle, target_value: str, current_value, additional_id:str=None) -> bool:
+    async def set_wallbox_max_charge_rate(data:dict, vehicle, target_value: str, current_value, additional_id:str=None) -> bool:
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         if target_value is None:
             return False
@@ -2779,11 +2780,11 @@ class FordpassDataHandler:
             return False
         return await vehicle.wallbox_set_max_charge_rate(station_id, amps)
 
-    async def wallbox_refresh(coordinator, vehicle, additional_id:str=None) -> bool:
+    async def wallbox_refresh(coordinator:DataUpdateCoordinator, vehicle, additional_id:str=None) -> bool:
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         return await vehicle.update_wallbox_int(update_coordinator=True)
 
-    async def wallbox_reset(coordinator, vehicle, additional_id:str=None) -> bool:
+    async def wallbox_reset(coordinator:DataUpdateCoordinator, vehicle, additional_id:str=None) -> bool:
         # 2026/12/20 bapirex-TODx: we have the station_id as 'additional_id'
         cp = FordpassDataHandler.get_primary_wallbox(coordinator.data)
         station_id = FordpassDataHandler._wallbox_station_id(cp) if cp else None

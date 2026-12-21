@@ -35,15 +35,53 @@ _LOGGER = logging.getLogger(__name__)
 
 class ApiKey(NamedTuple):
     key: str
-    state_fn: Callable[[dict, Any, str], Any] = None
-    attrs_fn: Callable[[dict, UnitSystem, str], Any] = None
+    excluded_attrs: frozenset[str] | None = None
+    state_fn: Callable[[dict, Any], Any] | None= None
+    attrs_fn: Callable[[dict, UnitSystem], Any] | None= None
     # asynchronous functions
-    on_off_fn: Callable[[dict, Any, bool, str], Any] = None
-    select_fn: Callable[[dict, Any, str, str, str], Any] = None
-    press_fn: Callable[[DataUpdateCoordinator, Any, str], Any] = None
-    excluded_attrs: frozenset[str] = None
+    on_off_fn: Callable[[dict, Any, bool], Any] | None = None
+    select_fn: Callable[[dict, Any, str, str], Any] | None = None
+    press_fn: Callable[[DataUpdateCoordinator, Any], Any] | None= None
 
-class Tag(ApiKey, Enum):
+class ApiKeyWithId(NamedTuple):
+    key: str
+    excluded_attrs: frozenset[str] | None = None
+    state_fn: Callable[[dict, Any, str|None], Any] | None = None
+    attrs_fn: Callable[[dict, UnitSystem, str|None], Any] | None = None
+    # asynchronous functions
+    on_off_fn: Callable[[dict, Any, bool, str|None], Any] | None = None
+    select_fn: Callable[[dict, Any, str, str, str|None], Any] | None = None
+    press_fn: Callable[[DataUpdateCoordinator, Any, str|None], Any] | None= None
+
+class Tag(Enum):
+
+    @property
+    def key(self) -> str:
+        return self.value.key
+
+    @property
+    def excluded_attrs(self):
+        return self.value.excluded_attrs
+
+    # @property
+    # def state_fn(self):
+    #     return self.value.state_fn
+    #
+    # @property
+    # def attrs_fn(self):
+    #     return self.value.attrs_fn
+    #
+    # @property
+    # def on_off_fn(self):
+    #     return self.value.on_off_fn
+    #
+    # @property
+    # def select_fn(self):
+    #     return self.value.select_fn
+    #
+    # @property
+    # def press_fn(self):
+    #     return self.value.press_fn
 
     def __hash__(self) -> int:
         return hash(self.key)
@@ -51,58 +89,64 @@ class Tag(ApiKey, Enum):
     def __str__(self):
         return self.key
 
-    def get_state(self, data:dict, prev_state:Any=None, additional_id:str=None):
-        if self.state_fn:
-            if additional_id:
-                return self.state_fn(data, prev_state, additional_id)
+    def get_state(self, data:dict, prev_state:Any=None, additional_id:str|None=None):
+        definition = self.value
+        if definition.state_fn:
+            if isinstance(definition, ApiKeyWithId):
+                return definition.state_fn(data, prev_state, additional_id)
             # the default - without additional_id
-            return self.state_fn(data, prev_state)
+            return definition.state_fn(data, prev_state)
         return None
 
-    def get_attributes(self, data:dict, units:UnitSystem, additional_id:str=None):
-        if self.attrs_fn:
-            if additional_id:
-                return self.attrs_fn(data, units, additional_id)
+    def get_attributes(self, data:dict, units:UnitSystem, additional_id:str|None=None):
+        definition = self.value
+        if definition.attrs_fn:
+            if isinstance(definition, ApiKeyWithId):
+                return definition.attrs_fn(data, units, additional_id)
             # the default - without additional_id
-            return self.attrs_fn(data, units)
+            return definition.attrs_fn(data, units)
         return None
 
-    async def turn_on_off(self, data:dict, vehicle, turn_on:bool, additional_id:str=None) -> bool:
-        if self.on_off_fn:
-            if additional_id:
-                return await self.on_off_fn(data, vehicle, turn_on, additional_id)
+    async def turn_on_off(self, data:dict, vehicle, turn_on:bool, additional_id:str|None=None):
+        definition = self.value
+        if definition.on_off_fn:
+            if isinstance(definition, ApiKeyWithId):
+                return await definition.on_off_fn(data, vehicle, turn_on, additional_id)
             # the default - without additional_id
-            return await self.on_off_fn(data, vehicle, turn_on)
+            return await definition.on_off_fn(data, vehicle, turn_on)
         else:
             _LOGGER.warning(f"Tag {self.key} does not support turning ON.")
             return False
 
-    async def async_select_option(self, data:dict, vehicle, new_value: Any, additional_id:str=None) -> bool:
-        if self.select_fn:
+    async def async_select_option(self, data:dict, vehicle, new_value: Any, additional_id:str|None=None):
+        definition = self.value
+        if definition.select_fn:
             current_value = self.get_state(data, additional_id=additional_id)
             if current_value is not MY_UNSUPPORTED:
-                if additional_id:
-                    return await self.select_fn(data, vehicle, new_value, current_value, additional_id)
+                if isinstance(definition, ApiKeyWithId):
+                    return await definition.select_fn(data, vehicle, new_value, current_value, additional_id)
                 # the default - without additional_id
-                return await self.select_fn(data, vehicle, new_value, current_value)
+                return await definition.select_fn(data, vehicle, new_value, current_value)
         return None
 
-    async def async_set_value(self, data:dict, vehicle, new_value: str, additional_id:str=None) -> bool:
-        if self.select_fn:
+    async def async_set_value(self, data:dict, vehicle, new_value: str, additional_id:str|None=None):
+        definition = self.value
+        if definition.select_fn:
             current_value = self.get_state(data, additional_id=additional_id)
             if current_value is not MY_UNSUPPORTED:
-                if additional_id:
-                    return await self.select_fn(data, vehicle, new_value, current_value, additional_id)
+                if isinstance(definition, ApiKeyWithId):
+                    return await definition.select_fn(data, vehicle, new_value, current_value, additional_id)
                 # the default - without additional_id
-                return await self.select_fn(data, vehicle, new_value, current_value)
+                return await definition.select_fn(data, vehicle, new_value, current_value)
         return None
 
-    async def async_push(self, coordinator:DataUpdateCoordinator, vehicle, additional_id:str=None) -> bool:
-        if self.press_fn:
-            if additional_id:
-                return await self.press_fn(coordinator, vehicle, additional_id)
+    async def async_push(self, coordinator:DataUpdateCoordinator, vehicle, additional_id:str|None=None):
+        definition = self.value
+        if definition.press_fn:
+            if isinstance(definition, ApiKeyWithId):
+                return await definition.press_fn(coordinator, vehicle, additional_id)
             # the default - without additional_id
-            return await self.press_fn(coordinator, vehicle)
+            return await definition.press_fn(coordinator, vehicle)
         return None
 
     ##################################################
@@ -145,9 +189,9 @@ class Tag(ApiKey, Enum):
                                      press_fn=FordpassDataHandler.trailer_light_check_disable)
     PRO_POWER_REFRESH       = ApiKey(key="proPowerRefresh",
                                      press_fn=FordpassDataHandler.pro_power_refresh)
-    WALLBOX_REFRESH         = ApiKey(key="wallboxRefresh",
+    WALLBOX_REFRESH         = ApiKeyWithId(key="wallboxRefresh",
                                      press_fn=FordpassDataHandler.wallbox_refresh)
-    WALLBOX_RESET           = ApiKey(key="wallboxReset",
+    WALLBOX_RESET           = ApiKeyWithId(key="wallboxReset",
                                      press_fn=FordpassDataHandler.wallbox_reset)
     # OPEN_WINDOWS            = ApiKey(key="openWindows",
     #                                  press_fn=FordpassDataHandler.open_all_windows)
@@ -197,7 +241,7 @@ class Tag(ApiKey, Enum):
                                  state_fn=FordpassDataHandler.get_trailer_light_check_state,
                                  on_off_fn=FordpassDataHandler.on_off_trailer_light_check)
 
-    WALLBOX_AVAILABILITY = ApiKey(key="wallboxAvailability",
+    WALLBOX_AVAILABILITY = ApiKeyWithId(key="wallboxAvailability",
                                   state_fn=FordpassDataHandler.get_wallbox_availability_state,
                                   on_off_fn=FordpassDataHandler.on_off_wallbox_availability)
 
@@ -248,7 +292,7 @@ class Tag(ApiKey, Enum):
                                      state_fn=FordpassDataHandler.get_global_dc_power_limit_state,
                                      select_fn=FordpassDataHandler.set_global_dc_power_limit)
 
-    WALLBOX_MAX_CHARGE_RATE = ApiKey(key="wallboxMaxChargeRate",
+    WALLBOX_MAX_CHARGE_RATE = ApiKeyWithId(key="wallboxMaxChargeRate",
                                      state_fn=FordpassDataHandler.get_wallbox_max_charge_rate_state,
                                      select_fn=FordpassDataHandler.set_wallbox_max_charge_rate)
 
@@ -467,7 +511,7 @@ class Tag(ApiKey, Enum):
                                  state_fn=lambda data, prev_state: FordpassDataHandler.get_pttb_state(data, pttp_key="frunk_outlet_power_output"))
 
     # Ford Wallbox / Charge Station (api/wallbox/v1)
-    WALLBOX_STATUS      = ApiKey(key="wallboxStatus",
+    WALLBOX_STATUS      = ApiKeyWithId(key="wallboxStatus",
                                  state_fn=FordpassDataHandler.get_wallbox_state,
                                  attrs_fn=FordpassDataHandler.get_wallbox_attrs,
                                  excluded_attrs=frozenset({"chargePoints"}))
@@ -555,32 +599,32 @@ RCC_TAGS: Final = [
 
 @dataclass(frozen=True)
 class ExtButtonEntityDescription(ButtonEntityDescription):
-    tag: Tag | None = None
+    tag: Tag = None
     additional_id: str | None = None
     name_addon: str | None = None
 
 @dataclass(frozen=True)
 class ExtSwitchEntityDescription(SwitchEntityDescription):
-    tag: Tag | None = None
+    tag: Tag = None
     additional_id: str | None = None
     name_addon: str | None = None
 
 @dataclass(frozen=True)
 class ExtSensorEntityDescription(SensorEntityDescription):
-    tag: Tag | None = None
+    tag: Tag = None
     additional_id: str | None = None
     skip_existence_check: bool | None = None
     name_addon: str | None = None
 
 @dataclass(frozen=True)
 class ExtSelectEntityDescription(SelectEntityDescription):
-    tag: Tag | None = None
+    tag: Tag = None
     skip_existence_check: bool | None = None
     name_addon: str | None = None
 
 @dataclass(frozen=True)
 class ExtNumberEntityDescription(NumberEntityDescription):
-    tag: Tag | None = None
+    tag: Tag = None
     additional_id: str | None = None
     skip_existence_check: bool | None = None
     name_addon: str | None = None
