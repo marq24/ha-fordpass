@@ -17,15 +17,12 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Run Hassfest without translations validation
+      - name: Run Hassfest
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/github/workspace" \
-            --entrypoint python3 \
             ghcr.io/home-assistant/hassfest \
-            -m script.hassfest \
-            --integration-path /github/workspace/custom_components \
             --skip-plugins translations
