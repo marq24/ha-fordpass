@@ -310,174 +310,174 @@
         "sensor": {
             "alarm":                    {"name": "Status alarmu",
                 "state": {
-                    "unknown":      "Unknown",
-                    "disarmed":     "Disarmed",
-                    "prearmed":     "Prearmed",
-                    "armed":        "Armed",
-                    "activated":    "Activated",
-                    "unrecognized": "Unrecognized"}
+                    "UNKNOWN":      "Unknown",
+                    "DISARMED":     "Disarmed",
+                    "PREARMED":     "Prearmed",
+                    "ARMED":        "Armed",
+                    "ACTIVATED":    "Activated",
+                    "UNRECOGNIZED": "Unrecognized"}
             },
             "dieselsystemstatus":       {"name": "Status układu diesla",
                 "state": {
-                    "unknown":              "Unknown",
-                    "normal_operation":     "normal operation",
-                    "overloaded":           "overloaded",
-                    "cleaning_in_progress": "cleaning in progress",
-                    "at_limit":             "at limit",
-                    "over_limit":           "over limit",
-                    "unrecognized":         "Unrecognized"}
+                    "UNKNOWN":              "Unknown",
+                    "NORMAL_OPERATION":     "normal operation",
+                    "OVERLOADED":           "overloaded",
+                    "CLEANING_IN_PROGRESS": "cleaning in progress",
+                    "AT_LIMIT":             "at limit",
+                    "OVER_LIMIT":           "over limit",
+                    "UNRECOGNIZED":         "Unrecognized"}
             },
             "doorlock":                 {"name": "Stan zamków",
                 "state": {
-                    "locked":       "locked",
-                    "partly_locked":"partly locked",
-                    "unlocked":     "unlocked"
+                    "LOCKED":       "locked",
+                    "PARTLY_LOCKED":"partly locked",
+                    "UNLOCKED":     "unlocked"
                 }
             },
             "doorstatus":               {"name": "Status drzwi",
                 "state": {
-                    "open":     "Open",
-                    "closed":   "Closed",
-                    "ajar":     "Ajar"}
+                    "Open":     "Open",
+                    "Closed":   "Closed",
+                    "Ajar":     "Ajar"}
             },
             "elvehcharging":            {"name": "EV: stan ładowania",
                 "state": {
-                    "unknown":                  "Unknown",
-                    "not_plugged_in":           "not plugged in",
-                    "fault":                    "fault",
-                    "station_not_compatible":   "station not compatible",
-                    "station_not_detected":     "station not detected",
-                    "in_progress":              "in progress",
-                    "scheduled":                "scheduled",
-                    "paused":                   "paused",
-                    "stopped":                  "stopped",
-                    "completed":                "completed",
-                    "discharging":              "discharging",
-                    "not_ready":                "not ready",
-                    "unrecognized":             "Unrecognized"
+                    "UNKNOWN":                  "Unknown",
+                    "NOT_PLUGGED_IN":           "not plugged in",
+                    "FAULT":                    "fault",
+                    "STATION_NOT_COMPATIBLE":   "station not compatible",
+                    "STATION_NOT_DETECTED":     "station not detected",
+                    "IN_PROGRESS":              "in progress",
+                    "SCHEDULED":                "scheduled",
+                    "PAUSED":                   "paused",
+                    "STOPPED":                  "stopped",
+                    "COMPLETED":                "completed",
+                    "DISCHARGING":              "discharging",
+                    "NOT_READY":                "not ready",
+                    "UNRECOGNIZED":             "Unrecognized"
                 }
             },
             "elvehplug":                {"name": "EV: wtyczka",
                 "state": {
-                    "unknown":      "Unknown",
-                    "disconnected": "disconnected",
-                    "connected":    "connected",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "DISCONNECTED": "disconnected",
+                    "CONNECTED":    "connected",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "gearleverposition":        {"name": "Pozycja dźwigni zmiany biegów",
                 "state": {
-                    "unknown":      "Unknown",
-                    "park":         "Park",
-                    "reverse":      "Reverse",
-                    "neutral":      "Neutral",
-                    "drive":        "Drive",
-                    "sport":        "Sport",
-                    "low":          "Low",
-                    "not_gear_1":   "not 1'st Gear",
-                    "not_gear_2":   "not 1'st Gear",
-                    "not_gear_3":   "not 3'rd Gear",
-                    "not_gear_4":   "not 4'rd Gear",
-                    "not_gear_5":   "not 5'rd Gear",
-                    "not_gear_6":   "not 6'rd Gear",
-                    "gear_1":       "1'st Gear",
-                    "gear_2":       "2'nd Gear",
-                    "gear_3":       "3'th Gear",
-                    "gear_4":       "4'th Gear",
-                    "gear_5":       "5'th Gear",
-                    "gear_6":       "6'th Gear",
-                    "gear_7":       "7'th Gear",
-                    "gear_8":       "8'th Gear",
-                    "gear_9":       "9'th Gear",
-                    "gear_10":      "10'th Gear",
-                    "gear_11":      "11'th Gear",
-                    "gear_12":      "12'th Gear",
-                    "gear_13":      "13'th Gear",
-                    "gear_14":      "14'th Gear",
-                    "gear_15":      "15'th Gear",
-                    "gear_16":      "16'th Gear",
-                    "gear_17":      "17'th Gear",
-                    "gear_18":      "18'th Gear",
-                    "gear_19":      "19'th Gear",
-                    "gear_20":      "20'th Gear",
-                    "gear_21":      "21'th Gear",
-                    "gear_22":      "22'th Gear",
-                    "gear_23":      "23'th Gear",
-                    "gear_24":      "24'th Gear",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "PARK":         "Park",
+                    "REVERSE":      "Reverse",
+                    "NEUTRAL":      "Neutral",
+                    "DRIVE":        "Drive",
+                    "SPORT":        "Sport",
+                    "LOW":          "Low",
+                    "NOT_GEAR_1":   "not 1'st Gear",
+                    "NOT_GEAR_2":   "not 1'st Gear",
+                    "NOT_GEAR_3":   "not 3'rd Gear",
+                    "NOT_GEAR_4":   "not 4'rd Gear",
+                    "NOT_GEAR_5":   "not 5'rd Gear",
+                    "NOT_GEAR_6":   "not 6'rd Gear",
+                    "GEAR_1":       "1'st Gear",
+                    "GEAR_2":       "2'nd Gear",
+                    "GEAR_3":       "3'th Gear",
+                    "GEAR_4":       "4'th Gear",
+                    "GEAR_5":       "5'th Gear",
+                    "GEAR_6":       "6'th Gear",
+                    "GEAR_7":       "7'th Gear",
+                    "GEAR_8":       "8'th Gear",
+                    "GEAR_9":       "9'th Gear",
+                    "GEAR_10":      "10'th Gear",
+                    "GEAR_11":      "11'th Gear",
+                    "GEAR_12":      "12'th Gear",
+                    "GEAR_13":      "13'th Gear",
+                    "GEAR_14":      "14'th Gear",
+                    "GEAR_15":      "15'th Gear",
+                    "GEAR_16":      "16'th Gear",
+                    "GEAR_17":      "17'th Gear",
+                    "GEAR_18":      "18'th Gear",
+                    "GEAR_19":      "19'th Gear",
+                    "GEAR_20":      "20'th Gear",
+                    "GEAR_21":      "21'th Gear",
+                    "GEAR_22":      "22'th Gear",
+                    "GEAR_23":      "23'th Gear",
+                    "GEAR_24":      "24'th Gear",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "ignitionstatus":           {"name": "Status zapłonu",
                 "state": {
-                    "unknown":      "Unknown",
-                    "off":          "off",
-                    "accessory":    "Accessory",
-                    "on":           "on",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "OFF":          "off",
+                    "ACCESSORY":    "Accessory",
+                    "ON":           "on",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "parkingbrakestatus":       {"name": "Status hamulca postojowego",
                 "state": {
-                    "unknown":      "Unknown",
-                    "off":          "off",
-                    "on":           "on",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "OFF":          "off",
+                    "ON":           "on",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "tirepressure":             {"name": "Ciśnienie w oponach",
                 "state": {
-                    "unknown":          "Unknown",
-                    "unsupported":      "Unsupported",
-                    "normal_operation": "normal operation",
-                    "not_trained":      "not trained",
-                    "system_fault":     "system fault",
-                    "sensor_fault":     "sensor fault",
-                    "low_tire_pressure":"low tire pressure",
-                    "unrecognized":     "Unrecognized"
+                    "UNKNOWN":          "Unknown",
+                    "UNSUPPORTED":      "Unsupported",
+                    "NORMAL_OPERATION": "normal operation",
+                    "NOT_TRAINED":      "not trained",
+                    "SYSTEM_FAULT":     "system fault",
+                    "SENSOR_FAULT":     "sensor fault",
+                    "LOW_TIRE_PRESSURE":"low tire pressure",
+                    "UNRECOGNIZED":     "Unrecognized"
                 }
             },
             "windowposition":           {"name": "Pozycja okien",
                 "state": {
-                    "open":     "Open",
-                    "half":     "half Open",
-                    "closed":   "Closed"}
+                    "Open":     "Open",
+                    "Half":     "half Open",
+                    "Closed":   "Closed"}
             },
             "deviceconnectivity":       {"name": "Łączność",
                 "state": {
-                    "unknown":      "Unknown",
-                    "disconnected": "disconnected",
-                    "connected":    "connected",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "DISCONNECTED": "disconnected",
+                    "CONNECTED":    "connected",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "seatbelt":                 {"name": "Status pasów",
                 "state": {
-                    "unknown":      "Unknown",
-                    "buckled":      "buckled",
-                    "unbuckled":    "unbuckled",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "BUCKLED":      "buckled",
+                    "UNBUCKLED":    "unbuckled",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "wheeltorquestatus":        {"name": "Status momentu obrotowego kół",
                 "state": {
-                    "unknown":      "Unknown",
-                    "off":          "off",
-                    "on":           "on",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "OFF":          "off",
+                    "ON":           "on",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "brakepedalstatus":         {"name": "Status pedału hamulca",
                 "state": {
-                    "unknown":      "Unknown",
-                    "off":          "off",
-                    "on":           "on",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "OFF":          "off",
+                    "ON":           "on",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "remotestartstatus":        {"name": "RC (❄|☀): Status zdalnego uruchomienia",
                 "state": {
-                    "active":   "Active",
-                    "inactive": "Inactive"
+                    "Active":   "Active",
+                    "Inactive": "Inactive"
                 }
             },
 

@@ -307,178 +307,178 @@
         "sensor": {
             "alarm":                    {"name": "Alarmanlage",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "disarmed":     "Deaktiviert",
-                    "prearmed":     "Wird aktiviert",
-                    "armed":        "Scharf",
-                    "activated":    "Ausgelöst",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "DISARMED":     "Deaktiviert",
+                    "PREARMED":     "Wird aktiviert",
+                    "ARMED":        "Scharf",
+                    "ACTIVATED":    "Ausgelöst",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "dieselsystemstatus":       {"name": "Diesel System",
                 "state": {
-                    "unknown":              "Unbekannt",
-                    "normal_operation":     "Normalbetrieb",
-                    "overloaded":           "Überlastet",
-                    "cleaning_in_progress": "Reinigung läuft",
-                    "at_limit":             "Grenzwert erreicht",
-                    "over_limit":           "Grenzwert überschritten",
-                    "unrecognized":         "Nicht erkannt"
+                    "UNKNOWN":              "Unbekannt",
+                    "NORMAL_OPERATION":     "Normalbetrieb",
+                    "OVERLOADED":           "Überlastet",
+                    "CLEANING_IN_PROGRESS": "Reinigung läuft",
+                    "AT_LIMIT":             "Grenzwert erreicht",
+                    "OVER_LIMIT":           "Grenzwert überschritten",
+                    "UNRECOGNIZED":         "Nicht erkannt"
                 }
             },
             "doorlock":                 {"name": "Verriegelung",
                 "state": {
-                    "locked":       "verschossen",
-                    "partly_locked":"teils verschlossen",
-                    "unlocked":     "offen"
+                    "LOCKED":       "verschossen",
+                    "PARTLY_LOCKED":"teils verschlossen",
+                    "UNLOCKED":     "offen"
                 }
             },
             "doorstatus":               {"name": "Türen",
                 "state": {
-                    "open":     "offen",
-                    "closed":   "geschlossen",
-                    "ajar":     "angelehnt"
+                    "Open":     "offen",
+                    "Closed":   "geschlossen",
+                    "Ajar":     "angelehnt"
                 }
             },
             "elvehcharging":            {"name": "EV Ladestatus",
                 "state": {
-                    "unknown":                  "Unbekannt",
-                    "not_plugged_in":           "Nicht angeschlossen",
-                    "fault":                    "Fehler",
-                    "station_not_compatible":   "Ladestation nicht kompatibel",
-                    "station_not_detected":     "Ladestation nicht erkannt",
-                    "in_progress":              "Ladevorgang läuft",
-                    "scheduled":                "Ladevorgang geplant",
-                    "paused":                   "Pausiert",
-                    "stopped":                  "Gestoppt",
-                    "completed":                "Abgeschlossen",
-                    "discharging":              "Entladen",
-                    "not_ready":                "Nicht bereit",
-                    "unrecognized":             "Nicht erkannt"
+                    "UNKNOWN":                  "Unbekannt",
+                    "NOT_PLUGGED_IN":           "Nicht angeschlossen",
+                    "FAULT":                    "Fehler",
+                    "STATION_NOT_COMPATIBLE":   "Ladestation nicht kompatibel",
+                    "STATION_NOT_DETECTED":     "Ladestation nicht erkannt",
+                    "IN_PROGRESS":              "Ladevorgang läuft",
+                    "SCHEDULED":                "Ladevorgang geplant",
+                    "PAUSED":                   "Pausiert",
+                    "STOPPED":                  "Gestoppt",
+                    "COMPLETED":                "Abgeschlossen",
+                    "DISCHARGING":              "Entladen",
+                    "NOT_READY":                "Nicht bereit",
+                    "UNRECOGNIZED":             "Nicht erkannt"
                 }
             },
             "elvehplug":                {"name": "EV Steckerstatus",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "disconnected": "getrennt",
-                    "connected":    "verbunden",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "DISCONNECTED": "getrennt",
+                    "CONNECTED":    "verbunden",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "gearleverposition":        {"name": "Gang",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "park":         "Parken",
-                    "reverse":      "Rückwärts",
-                    "neutral":      "Neutral",
-                    "drive":        "Drive",
-                    "sport":        "Sport",
-                    "low":          "Low",
-                    "not_gear_1":   "nicht 1'ster Gang",
-                    "not_gear_2":   "nicht 2'ter Gang",
-                    "not_gear_3":   "nicht 3'ter Gang",
-                    "not_gear_4":   "nicht 4'ter Gang",
-                    "not_gear_5":   "nicht 5'ter Gang",
-                    "not_gear_6":   "nicht 6'ter Gang",
-                    "gear_1":       "1'ster Gang",
-                    "gear_2":       "2'ter Gang",
-                    "gear_3":       "3'ter Gang",
-                    "gear_4":       "4'ter Gang",
-                    "gear_5":       "5'ter Gang",
-                    "gear_6":       "6'ter Gang",
-                    "gear_7":       "7'ter Gang",
-                    "gear_8":       "8'ter Gang",
-                    "gear_9":       "9'ter Gang",
-                    "gear_10":      "10'ter Gang",
-                    "gear_11":      "11'ter Gang",
-                    "gear_12":      "12'ter Gang",
-                    "gear_13":      "13'ter Gang",
-                    "gear_14":      "14'ter Gang",
-                    "gear_15":      "15'ter Gang",
-                    "gear_16":      "16'ter Gang",
-                    "gear_17":      "17'ter Gang",
-                    "gear_18":      "18'ter Gang",
-                    "gear_19":      "19'ter Gang",
-                    "gear_20":      "20'ter Gang",
-                    "gear_21":      "21'ter Gang",
-                    "gear_22":      "22'ter Gang",
-                    "gear_23":      "23'ter Gang",
-                    "gear_24":      "24'ter Gang",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "PARK":         "Parken",
+                    "REVERSE":      "Rückwärts",
+                    "NEUTRAL":      "Neutral",
+                    "DRIVE":        "Drive",
+                    "SPORT":        "Sport",
+                    "LOW":          "Low",
+                    "NOT_GEAR_1":   "nicht 1'ster Gang",
+                    "NOT_GEAR_2":   "nicht 2'ter Gang",
+                    "NOT_GEAR_3":   "nicht 3'ter Gang",
+                    "NOT_GEAR_4":   "nicht 4'ter Gang",
+                    "NOT_GEAR_5":   "nicht 5'ter Gang",
+                    "NOT_GEAR_6":   "nicht 6'ter Gang",
+                    "GEAR_1":       "1'ster Gang",
+                    "GEAR_2":       "2'ter Gang",
+                    "GEAR_3":       "3'ter Gang",
+                    "GEAR_4":       "4'ter Gang",
+                    "GEAR_5":       "5'ter Gang",
+                    "GEAR_6":       "6'ter Gang",
+                    "GEAR_7":       "7'ter Gang",
+                    "GEAR_8":       "8'ter Gang",
+                    "GEAR_9":       "9'ter Gang",
+                    "GEAR_10":      "10'ter Gang",
+                    "GEAR_11":      "11'ter Gang",
+                    "GEAR_12":      "12'ter Gang",
+                    "GEAR_13":      "13'ter Gang",
+                    "GEAR_14":      "14'ter Gang",
+                    "GEAR_15":      "15'ter Gang",
+                    "GEAR_16":      "16'ter Gang",
+                    "GEAR_17":      "17'ter Gang",
+                    "GEAR_18":      "18'ter Gang",
+                    "GEAR_19":      "19'ter Gang",
+                    "GEAR_20":      "20'ter Gang",
+                    "GEAR_21":      "21'ter Gang",
+                    "GEAR_22":      "22'ter Gang",
+                    "GEAR_23":      "23'ter Gang",
+                    "GEAR_24":      "24'ter Gang",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "ignitionstatus":           {"name": "Zündung",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "off":          "aus",
-                    "accessory":    "Zubehörmodus",
-                    "on":           "ein",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "OFF":          "aus",
+                    "ACCESSORY":    "Zubehörmodus",
+                    "ON":           "ein",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "parkingbrakestatus":       {"name": "Feststellbremse",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "off":          "aus",
-                    "on":           "ein",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "OFF":          "aus",
+                    "ON":           "ein",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "tirepressure":             {"name": "Reifendruck-Kontrollsystem & Drücke",
                 "state": {
-                    "unknown":          "Unbekannt",
-                    "unsupported":      "Nicht unterstützt",
-                    "normal_operation": "Normalbetrieb",
-                    "not_trained":      "Nicht angelernt",
-                    "system_fault":     "Systemfehler",
-                    "sensor_fault":     "Sensorfehler",
-                    "low_tire_pressure":"Reifendruck zu niedrig",
-                    "unrecognized":     "Nicht erkannt"
+                    "UNKNOWN":          "Unbekannt",
+                    "UNSUPPORTED":      "Nicht unterstützt",
+                    "NORMAL_OPERATION": "Normalbetrieb",
+                    "NOT_TRAINED":      "Nicht angelernt",
+                    "SYSTEM_FAULT":     "Systemfehler",
+                    "SENSOR_FAULT":     "Sensorfehler",
+                    "LOW_TIRE_PRESSURE":"Reifendruck zu niedrig",
+                    "UNRECOGNIZED":     "Nicht erkannt"
                 }
             },
             "windowposition":           {"name": "Fenster Positionen",
                 "state": {
-                    "open":     "offen",
-                    "half":     "halb offen",
-                    "closed":   "geschlossen"
+                    "Open":     "offen",
+                    "Half":     "halb offen",
+                    "Closed":   "geschlossen"
                 }
             },
             "deviceconnectivity":       {"name": "Verbindung",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "disconnected": "getrennt",
-                    "connected":    "verbunden",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "DISCONNECTED": "getrennt",
+                    "CONNECTED":    "verbunden",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "seatbelt":                 {"name": "Sicherheitsgurte",
                 "state": {
-                    "unknown":      "Unknown",
-                    "buckled":      "Angeschnallt",
-                    "unbuckled":    "Nicht angeschnallt",
-                    "unrecognized": "Unrecognized"
+                    "UNKNOWN":      "Unknown",
+                    "BUCKLED":      "Angeschnallt",
+                    "UNBUCKLED":    "Nicht angeschnallt",
+                    "UNRECOGNIZED": "Unrecognized"
                 }
             },
             "wheeltorquestatus":        {"name": "Drehmoment am Rad",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "off":          "aus",
-                    "on":           "ein",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "OFF":          "aus",
+                    "ON":           "ein",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "brakepedalstatus":         {"name": "Bremspedal",
                 "state": {
-                    "unknown":      "Unbekannt",
-                    "off":          "aus",
-                    "on":           "ein",
-                    "unrecognized": "Nicht erkannt"
+                    "UNKNOWN":      "Unbekannt",
+                    "OFF":          "aus",
+                    "ON":           "ein",
+                    "UNRECOGNIZED": "Nicht erkannt"
                 }
             },
             "remotestartstatus":        {"name": "RC (❄|☀): Fernstart",
                 "state": {
-                    "active":   "Aktiv",
-                    "inactive": "Inaktiv"
+                    "Active":   "Aktiv",
+                    "Inactive": "Inaktiv"
                 }
             },
 
