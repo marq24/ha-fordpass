@@ -305,26 +305,195 @@
             "globaldcpowerlimit":   {"name": "Leistungslimit (DC)"}
         },
         "sensor": {
+            "alarm":                    {"name": "Alarmanlage",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "disarmed":     "Deaktiviert",
+                    "prearmed":     "Wird aktiviert",
+                    "armed":        "Scharf",
+                    "activated":    "Ausgelöst",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "dieselsystemstatus":       {"name": "Diesel System",
+                "state": {
+                    "unknown":              "Unbekannt",
+                    "normal_operation":     "Normalbetrieb",
+                    "overloaded":           "Überlastet",
+                    "cleaning_in_progress": "Reinigung läuft",
+                    "at_limit":             "Grenzwert erreicht",
+                    "over_limit":           "Grenzwert überschritten",
+                    "unrecognized":         "Nicht erkannt"
+                }
+            },
+            "doorlock":                 {"name": "Verriegelung",
+                "state": {
+                    "locked":       "verschossen",
+                    "partly_locked":"teils verschlossen",
+                    "unlocked":     "offen"
+                }
+            },
+            "doorstatus":               {"name": "Türen",
+                "state": {
+                    "open":     "offen",
+                    "closed":   "geschlossen",
+                    "ajar":     "angelehnt"
+                }
+            },
+            "elvehcharging":            {"name": "EV Ladestatus",
+                "state": {
+                    "unknown":                  "Unbekannt",
+                    "not_plugged_in":           "Nicht angeschlossen",
+                    "fault":                    "Fehler",
+                    "station_not_compatible":   "Ladestation nicht kompatibel",
+                    "station_not_detected":     "Ladestation nicht erkannt",
+                    "in_progress":              "Ladevorgang läuft",
+                    "scheduled":                "Ladevorgang geplant",
+                    "paused":                   "Pausiert",
+                    "stopped":                  "Gestoppt",
+                    "completed":                "Abgeschlossen",
+                    "discharging":              "Entladen",
+                    "not_ready":                "Nicht bereit",
+                    "unrecognized":             "Nicht erkannt"
+                }
+            },
+            "elvehplug":                {"name": "EV Steckerstatus",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "disconnected": "getrennt",
+                    "connected":    "verbunden",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "gearleverposition":        {"name": "Gang",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "park":         "Parken",
+                    "reverse":      "Rückwärts",
+                    "neutral":      "Neutral",
+                    "drive":        "Drive",
+                    "sport":        "Sport",
+                    "low":          "Low",
+                    "not_gear_1":   "nicht 1'ster Gang",
+                    "not_gear_2":   "nicht 2'ter Gang",
+                    "not_gear_3":   "nicht 3'ter Gang",
+                    "not_gear_4":   "nicht 4'ter Gang",
+                    "not_gear_5":   "nicht 5'ter Gang",
+                    "not_gear_6":   "nicht 6'ter Gang",
+                    "gear_1":       "1'ster Gang",
+                    "gear_2":       "2'ter Gang",
+                    "gear_3":       "3'ter Gang",
+                    "gear_4":       "4'ter Gang",
+                    "gear_5":       "5'ter Gang",
+                    "gear_6":       "6'ter Gang",
+                    "gear_7":       "7'ter Gang",
+                    "gear_8":       "8'ter Gang",
+                    "gear_9":       "9'ter Gang",
+                    "gear_10":      "10'ter Gang",
+                    "gear_11":      "11'ter Gang",
+                    "gear_12":      "12'ter Gang",
+                    "gear_13":      "13'ter Gang",
+                    "gear_14":      "14'ter Gang",
+                    "gear_15":      "15'ter Gang",
+                    "gear_16":      "16'ter Gang",
+                    "gear_17":      "17'ter Gang",
+                    "gear_18":      "18'ter Gang",
+                    "gear_19":      "19'ter Gang",
+                    "gear_20":      "20'ter Gang",
+                    "gear_21":      "21'ter Gang",
+                    "gear_22":      "22'ter Gang",
+                    "gear_23":      "23'ter Gang",
+                    "gear_24":      "24'ter Gang",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "ignitionstatus":           {"name": "Zündung",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "off":          "aus",
+                    "accessory":    "Zubehörmodus",
+                    "on":           "ein",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "parkingbrakestatus":       {"name": "Feststellbremse",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "off":          "aus",
+                    "on":           "ein",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "tirepressure":             {"name": "Reifendruck-Kontrollsystem & Drücke",
+                "state": {
+                    "unknown":          "Unbekannt",
+                    "unsupported":      "Nicht unterstützt",
+                    "normal_operation": "Normalbetrieb",
+                    "not_trained":      "Nicht angelernt",
+                    "system_fault":     "Systemfehler",
+                    "sensor_fault":     "Sensorfehler",
+                    "low_tire_pressure":"Reifendruck zu niedrig",
+                    "unrecognized":     "Nicht erkannt"
+                }
+            },
+            "windowposition":           {"name": "Fenster Positionen",
+                "state": {
+                    "open":     "offen",
+                    "half":     "halb offen",
+                    "closed":   "geschlossen"
+                }
+            },
+            "deviceconnectivity":       {"name": "Verbindung",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "disconnected": "getrennt",
+                    "connected":    "verbunden",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "seatbelt":                 {"name": "Sicherheitsgurte",
+                "state": {
+                    "unknown":      "Unknown",
+                    "buckled":      "Angeschnallt",
+                    "unbuckled":    "Nicht angeschnallt",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "wheeltorquestatus":        {"name": "Drehmoment am Rad",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "off":          "aus",
+                    "on":           "ein",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "brakepedalstatus":         {"name": "Bremspedal",
+                "state": {
+                    "unknown":      "Unbekannt",
+                    "off":          "aus",
+                    "on":           "ein",
+                    "unrecognized": "Nicht erkannt"
+                }
+            },
+            "remotestartstatus":        {"name": "RC (❄|☀): Fernstart",
+                "state": {
+                    "active":   "Aktiv",
+                    "inactive": "Inaktiv"
+                }
+            },
+
             "odometer":                 {"name": "Kilometerstand"},
             "fuel":                     {"name": "Tankanzeige"},
             "fuelrange":                {"name": "Reichweite (verbleibend)"},
             "battery":                  {"name": "Batterie (12V)"},
             "oil":                      {"name": "Öl Qualität"},
-            "tirepressure":             {"name": "Reifendruck-Kontrollsystem & Drücke"},
             "gps":                      {"name": "GPS JSON"},
-            "alarm":                    {"name": "Alarmanlage"},
-            "ignitionstatus":           {"name": "Zündung"},
-            "doorstatus":               {"name": "Türen"},
-            "windowposition":           {"name": "Fenster Positionen"},
             "lastrefresh":              {"name": "letzte Aktualisierung"},
             "elveh":                    {"name": "EV Daten"},
-            "elvehplug":                {"name": "EV Steckerstatus"},
-            "elvehcharging":            {"name": "EV Ladestatus"},
             "elvehchargingpower":       {"name": "EV geladen"},
             "elvehrecuppower":          {"name": "EV Rekuperation"},
             "speed":                    {"name": "Geschwindigkeit"},
             "enginespeed":              {"name": "Motordrehzahl"},
-            "gearleverposition":        {"name": "Gang"},
             "indicators":               {"name": "Warnmeldungen"},
             "coolanttemp":              {"name": "Temperatur Kühlmittel"},
             "outsidetemp":              {"name": "Temperatur Außen"},
@@ -332,10 +501,8 @@
             "deepsleep":                {"name": "Tiefschlaf"},
             "firmwareupginprogress":    {"name": "Firmware Update Status"},
             "firmwareupgstatus":        {"name": "Firmware Update Status"},
-            "remotestartstatus":        {"name": "RC (❄|☀): Fernstart"},
             "zonelighting":             {"name": "Zonenbeleuchtung"},
             "messages":                 {"name": "Nachrichten"},
-            "dieselsystemstatus":       {"name": "Diesel System"},
             "exhaustfluidlevel":        {"name": "AdBlue-Stand"},
             "events":                   {"name": "Ereignisse"},
             "metrics":                  {"name": "Metriken"},
@@ -344,21 +511,15 @@
             "etl":                      {"name": "Lade Log"},
             "soc":                      {"name": "Ladestand"},
             "evccstatus":               {"name": "EVCC Status-Code"},
-            "seatbelt":                 {"name": "Sicherheitsgurte"},
-            "deviceconnectivity":       {"name": "Verbindung"},
             "yawrate":                  {"name": "Gier und Neigung"},
             "acceleration":             {"name": "Beschleunigung"},
-            "brakepedalstatus":         {"name": "Bremspedal"},
             "braketorque":              {"name": "Bremsmoment"},
             "acceleratorpedalposition": {"name": "Gaspedalstellung"},
-            "parkingbrakestatus":       {"name": "Feststellbremse"},
             "torqueattransmission":     {"name": "Drehmoment am Getriebe"},
-            "wheeltorquestatus":        {"name": "Drehmoment am Rad"},
             "cabintemperature":         {"name": "Innenraumtemperatur"},
             "lastenergyconsumed":       {"name": "EV Energieverbrauch (letzte Fahrt)"},
             "energytransferlogentry":   {"name": "EV Letzter Ladevorgang"},
             "remotestartcountdown":     {"name": "RC (❄|☀): Verbleibende Zeit"},
-            "doorlock":                 {"name": "Verriegelung"},
 
             "departureschedules":       {"name": "Nächste Abfahrtszeit"},
             "otaschedule":              {"name": "Nächste OTA-Prüfung"},

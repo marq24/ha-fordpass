@@ -314,26 +314,204 @@
             "wallboxmaxchargerate": {"name": "Wallbox: Max Charge Rate"}
         },
         "sensor": {
+            "alarm":                    {"name": "Alarm",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disarmed":     "Disarmed",
+                    "prearmed":     "Prearmed",
+                    "armed":        "Armed",
+                    "activated":    "Activated",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "dieselsystemstatus":       {"name": "Diesel System",
+                "state": {
+                    "unknown":              "Unknown",
+                    "normal_operation":     "normal operation",
+                    "overloaded":           "overloaded",
+                    "cleaning_in_progress": "cleaning in progress",
+                    "at_limit":             "at limit",
+                    "over_limit":           "over limit",
+                    "unrecognized":         "Unrecognized"
+                }
+            },
+            "doorlock":                 {"name": "Locks",
+                "state": {
+                    "locked":       "locked",
+                    "partly_locked":"partly locked",
+                    "unlocked":     "unlocked"
+                }
+            },
+            "doorstatus":               {"name": "Doors",
+                "state": {
+                    "open":     "Open",
+                    "closed":   "Closed",
+                    "ajar":     "Ajar"
+                }
+            },
+            "elvehcharging":            {"name": "EV Charging State",
+                "state": {
+                    "unknown":                  "Unknown",
+                    "not_plugged_in":           "not plugged in",
+                    "fault":                    "fault",
+                    "station_not_compatible":   "station not compatible",
+                    "station_not_detected":     "station not detected",
+                    "in_progress":              "in progress",
+                    "scheduled":                "scheduled",
+                    "paused":                   "paused",
+                    "stopped":                  "stopped",
+                    "completed":                "completed",
+                    "discharging":              "discharging",
+                    "not_ready":                "not ready",
+                    "unrecognized":             "Unrecognized"
+                }
+            },
+            "elvehplug":                {"name": "EV Plug",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disconnected": "disconnected",
+                    "connected":    "connected",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "gearleverposition":        {"name": "Gear Lever Position",
+                "state": {
+                    "unknown":      "Unknown",
+                    "park":         "Park",
+                    "reverse":      "Reverse",
+                    "neutral":      "Neutral",
+                    "drive":        "Drive",
+                    "sport":        "Sport",
+                    "low":          "Low",
+                    "not_gear_1":   "not 1'st Gear",
+                    "not_gear_2":   "not 1'st Gear",
+                    "not_gear_3":   "not 3'rd Gear",
+                    "not_gear_4":   "not 4'rd Gear",
+                    "not_gear_5":   "not 5'rd Gear",
+                    "not_gear_6":   "not 6'rd Gear",
+                    "gear_1":       "1'st Gear",
+                    "gear_2":       "2'nd Gear",
+                    "gear_3":       "3'th Gear",
+                    "gear_4":       "4'th Gear",
+                    "gear_5":       "5'th Gear",
+                    "gear_6":       "6'th Gear",
+                    "gear_7":       "7'th Gear",
+                    "gear_8":       "8'th Gear",
+                    "gear_9":       "9'th Gear",
+                    "gear_10":      "10'th Gear",
+                    "gear_11":      "11'th Gear",
+                    "gear_12":      "12'th Gear",
+                    "gear_13":      "13'th Gear",
+                    "gear_14":      "14'th Gear",
+                    "gear_15":      "15'th Gear",
+                    "gear_16":      "16'th Gear",
+                    "gear_17":      "17'th Gear",
+                    "gear_18":      "18'th Gear",
+                    "gear_19":      "19'th Gear",
+                    "gear_20":      "20'th Gear",
+                    "gear_21":      "21'th Gear",
+                    "gear_22":      "22'th Gear",
+                    "gear_23":      "23'th Gear",
+                    "gear_24":      "24'th Gear",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "ignitionstatus":           {"name": "Ignition",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "accessory":    "Accessory",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "ignitionstatuswtfhassfest":{"name": "FU!!!!",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "auto_stop":    "Auto Stop",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "parkingbrakestatus":       {"name": "Parking Brake",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "tirepressure":             {"name": "Tire Pressure Monitoring System & Pressures",
+                "state": {
+                    "unknown":          "Unknown",
+                    "unsupported":      "Unsupported",
+                    "normal_operation": "normal operation",
+                    "not_trained":      "not trained",
+                    "system_fault":     "system fault",
+                    "sensor_fault":     "sensor fault",
+                    "low_tire_pressure":"low tire pressure",
+                    "unrecognized":     "Unrecognized"
+                }
+            },
+            "windowposition":           {"name": "Window Positions",
+                "state": {
+                    "open":     "Open",
+                    "half":     "half Open",
+                    "closed":   "Closed"
+                }
+            },
+            "deviceconnectivity":       {"name": "Connectivity",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disconnected": "disconnected",
+                    "connected":    "connected",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "seatbelt":                 {"name": "Seat Belts",
+                "state": {
+                    "unknown":      "Unknown",
+                    "buckled":      "buckled",
+                    "unbuckled":    "unbuckled",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "wheeltorquestatus":        {"name": "Wheel Torque",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "brakepedalstatus":         {"name": "Brake Pedal",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "remotestartstatus":        {"name": "RC Remote Start",
+                "state": {
+                    "active":   "Active",
+                    "inactive": "Inactive"
+                }
+            },
+
             "odometer":                 {"name": "Odometer"},
             "fuel":                     {"name": "Fuel"},
             "fuelrange":                {"name": "Fuel Range"},
             "battery":                  {"name": "Battery (12V)"},
             "oil":                      {"name": "Oil Life"},
-            "tirepressure":             {"name": "Tire Pressure Monitoring System & Pressures"},
             "gps":                      {"name": "GPS JSON"},
-            "alarm":                    {"name": "Alarm"},
-            "ignitionstatus":           {"name": "Ignition"},
-            "doorstatus":               {"name": "Doors"},
-            "windowposition":           {"name": "Window Positions"},
             "lastrefresh":              {"name": "Last Refresh"},
             "elveh":                    {"name": "EV Data"},
-            "elvehplug":                {"name": "EV Plug"},
-            "elvehcharging":            {"name": "EV Charging State"},
             "elvehchargingpower":       {"name": "EV Charging Power"},
             "elvehrecuppower":          {"name": "EV Recuperating Power"},
             "speed":                    {"name": "Speed"},
             "enginespeed":              {"name": "Engine Speed (rev)"},
-            "gearleverposition":        {"name": "Gear Lever Position"},
             "indicators":               {"name": "Indicators"},
             "coolanttemp":              {"name": "Temperature Coolant"},
             "outsidetemp":              {"name": "Temperature Outdoors"},
@@ -341,10 +519,8 @@
             "deepsleep":                {"name": "Sleep Mode"},
             "firmwareupginprogress":    {"name": "Firmware Update Status"},
             "firmwareupgstatus":        {"name": "Firmware Update Status"},
-            "remotestartstatus":        {"name": "RC Remote Start"},
             "zonelighting":             {"name": "Zone Lighting"},
             "messages":                 {"name": "Messages"},
-            "dieselsystemstatus":       {"name": "Diesel System"},
             "exhaustfluidlevel":        {"name": "AdBlue Level"},
             "events":                   {"name": "Events"},
             "metrics":                  {"name": "Metrics"},
@@ -353,21 +529,15 @@
             "etl":                      {"name": "EnergyTransferLog"},
             "soc":                      {"name": "State of Charge"},
             "evccstatus":               {"name": "EVCC Status Code"},
-            "seatbelt":                 {"name": "Seat Belts"},
-            "deviceconnectivity":       {"name": "Connectivity"},
             "yawrate":                  {"name": "Yaw Rate"},
             "acceleration":             {"name": "Acceleration"},
-            "brakepedalstatus":         {"name": "Brake Pedal"},
             "braketorque":              {"name": "Brake Torque"},
             "acceleratorpedalposition": {"name": "Accelerator Pedal Position"},
-            "parkingbrakestatus":       {"name": "Parking Brake"},
             "torqueattransmission":     {"name": "Torque at Transmission"},
-            "wheeltorquestatus":        {"name": "Wheel Torque"},
             "cabintemperature":         {"name": "Cabin Temperature"},
             "lastenergyconsumed":       {"name": "EV Energy Consumption (last trip)"},
             "energytransferlogentry":   {"name": "EV Last Charging Session"},
             "remotestartcountdown":     {"name": "RC (❄|☀): Remaining Time"},
-            "doorlock":                 {"name": "Locks"},
 
             "departureschedules":       {"name": "Next scheduled Departure"},
             "otaschedule":              {"name": "Next OTA Update Check"},

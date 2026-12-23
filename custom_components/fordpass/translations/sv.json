@@ -299,25 +299,190 @@
             "globaldcpowerlimit":   {"name": "Effektgräns (DC)"}
         },
         "sensor": {
+            "alarm":                    {"name": "Larmstatus",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disarmed":     "Disarmed",
+                    "prearmed":     "Prearmed",
+                    "armed":        "Armed",
+                    "activated":    "Activated",
+                    "unrecognized": "Unrecognized"}
+            },
+            "dieselsystemstatus":       {"name": "Status: dieselsystem",
+                "state": {
+                    "unknown":              "Unknown",
+                    "normal_operation":     "normal operation",
+                    "overloaded":           "overloaded",
+                    "cleaning_in_progress": "cleaning in progress",
+                    "at_limit":             "at limit",
+                    "over_limit":           "over limit",
+                    "unrecognized":         "Unrecognized"}
+            },
+            "doorlock":                 {"name": "Status: lås",
+                "state": {
+                    "locked":       "locked",
+                    "partly_locked":"partly locked",
+                    "unlocked":     "unlocked"
+                }
+            },
+            "doorstatus":               {"name": "Status: dörrar",
+                "state": {
+                    "open":     "Open",
+                    "closed":   "Closed",
+                    "ajar":     "Ajar"}
+            },
+            "elvehcharging":            {"name": "EV-laddstatus",
+                "state": {
+                    "unknown":                  "Unknown",
+                    "not_plugged_in":           "not plugged in",
+                    "fault":                    "fault",
+                    "station_not_compatible":   "station not compatible",
+                    "station_not_detected":     "station not detected",
+                    "in_progress":              "in progress",
+                    "scheduled":                "scheduled",
+                    "paused":                   "paused",
+                    "stopped":                  "stopped",
+                    "completed":                "completed",
+                    "discharging":              "discharging",
+                    "not_ready":                "not ready",
+                    "unrecognized":             "Unrecognized"
+                }
+            },
+            "elvehplug":                {"name": "Laddkontakt",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disconnected": "disconnected",
+                    "connected":    "connected",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "gearleverposition":        {"name": "Växelläge",
+                "state": {
+                    "unknown":      "Unknown",
+                    "park":         "Park",
+                    "reverse":      "Reverse",
+                    "neutral":      "Neutral",
+                    "drive":        "Drive",
+                    "sport":        "Sport",
+                    "low":          "Low",
+                    "not_gear_1":   "not 1'st Gear",
+                    "not_gear_2":   "not 1'st Gear",
+                    "not_gear_3":   "not 3'rd Gear",
+                    "not_gear_4":   "not 4'rd Gear",
+                    "not_gear_5":   "not 5'rd Gear",
+                    "not_gear_6":   "not 6'rd Gear",
+                    "gear_1":       "1'st Gear",
+                    "gear_2":       "2'nd Gear",
+                    "gear_3":       "3'th Gear",
+                    "gear_4":       "4'th Gear",
+                    "gear_5":       "5'th Gear",
+                    "gear_6":       "6'th Gear",
+                    "gear_7":       "7'th Gear",
+                    "gear_8":       "8'th Gear",
+                    "gear_9":       "9'th Gear",
+                    "gear_10":      "10'th Gear",
+                    "gear_11":      "11'th Gear",
+                    "gear_12":      "12'th Gear",
+                    "gear_13":      "13'th Gear",
+                    "gear_14":      "14'th Gear",
+                    "gear_15":      "15'th Gear",
+                    "gear_16":      "16'th Gear",
+                    "gear_17":      "17'th Gear",
+                    "gear_18":      "18'th Gear",
+                    "gear_19":      "19'th Gear",
+                    "gear_20":      "20'th Gear",
+                    "gear_21":      "21'th Gear",
+                    "gear_22":      "22'th Gear",
+                    "gear_23":      "23'th Gear",
+                    "gear_24":      "24'th Gear",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "ignitionstatus":           {"name": "Status: tändning",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "accessory":    "Accessory",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "parkingbrakestatus":       {"name": "Status: handbroms",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "tirepressure":             {"name": "Däcktryck",
+                "state": {
+                    "unknown":          "Unknown",
+                    "unsupported":      "Unsupported",
+                    "normal_operation": "normal operation",
+                    "not_trained":      "not trained",
+                    "system_fault":     "system fault",
+                    "sensor_fault":     "sensor fault",
+                    "low_tire_pressure":"low tire pressure",
+                    "unrecognized":     "Unrecognized"
+                }
+            },
+            "windowposition":           {"name": "Fönsterstatus",
+                "state": {
+                    "open":     "Open",
+                    "half":     "half Open",
+                    "closed":   "Closed"}
+            },
+            "deviceconnectivity":       {"name": "Anslutning",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disconnected": "disconnected",
+                    "connected":    "connected",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "seatbelt":                 {"name": "Säkerhetsbältesstatus",
+                "state": {
+                    "unknown":      "Unknown",
+                    "buckled":      "buckled",
+                    "unbuckled":    "unbuckled",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "wheeltorquestatus":        {"name": "Status: hjulmoment",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "brakepedalstatus":         {"name": "Status: bromspedal",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "remotestartstatus":        {"name": "RC (❄|☀): Status fjärrstart",
+                "state": {
+                    "active":   "Active",
+                    "inactive": "Inactive"
+                }
+            },
+
             "odometer":                 {"name": "Mätarställning"},
             "fuel":                     {"name": "Bränsle"},
             "battery":                  {"name": "Batteri (12V)"},
             "oil":                      {"name": "Oljelivslängd"},
-            "tirepressure":             {"name": "Däcktryck"},
             "gps":                      {"name": "GPS JSON"},
-            "alarm":                    {"name": "Larmstatus"},
-            "ignitionstatus":           {"name": "Status: tändning"},
-            "doorstatus":               {"name": "Status: dörrar"},
-            "windowposition":           {"name": "Fönsterstatus"},
             "lastrefresh":              {"name": "Senast uppdaterad"},
             "elveh":                    {"name": "EV"},
-            "elvehplug":                {"name": "Laddkontakt"},
-            "elvehcharging":            {"name": "EV-laddstatus"},
             "elvehchargingpower":       {"name": "EV-laddeffekt"},
             "elvehrecuppower":          {"name": "EV-regenerativ"},
             "speed":                    {"name": "Hastighet"},
             "enginespeed":              {"name": "Varvtal"},
-            "gearleverposition":        {"name": "Växelläge"},
             "indicators":               {"name": "Varningslampor"},
             "coolanttemp":              {"name": "Temperatur: kylvätska"},
             "outsidetemp":              {"name": "Temperatur: utomhus"},
@@ -325,10 +490,8 @@
             "deepsleep":                {"name": "Vilolage"},
             "firmwareupginprogress":    {"name": "Programuppdatering pågår"},
             "firmwareupgstatus":        {"name": "Programuppdatering Status"},
-            "remotestartstatus":        {"name": "RC (❄|☀): Status fjärrstart"},
             "zonelighting":             {"name": "Zonbelysning"},
             "messages":                 {"name": "Meddelanden"},
-            "dieselsystemstatus":       {"name": "Status: dieselsystem"},
             "exhaustfluidlevel":        {"name": "AdBlue-nivå"},
             "events":                   {"name": "Händelser"},
             "metrics":                  {"name": "Mätvärden"},
@@ -336,21 +499,15 @@
             "vehicles":                 {"name": "Fordon"},
             "soc":                      {"name": "Batterinivå (EV)"},
             "evccstatus":               {"name": "EVCC-statuskod"},
-            "seatbelt":                 {"name": "Säkerhetsbältesstatus"},
-            "deviceconnectivity":       {"name": "Anslutning"},
             "yawrate":                  {"name": "Girhastighet"},
             "acceleration":             {"name": "Acceleration"},
-            "brakepedalstatus":         {"name": "Status: bromspedal"},
             "braketorque":              {"name": "Bromsmoment"},
             "acceleratorpedalposition": {"name": "Gaspedal-läge"},
-            "parkingbrakestatus":       {"name": "Status: handbroms"},
             "torqueattransmission":     {"name": "Vridmoment vid växellåda"},
-            "wheeltorquestatus":        {"name": "Status: hjulmoment"},
             "cabintemperature":         {"name": "Kupétemperatur"},
             "lastenergyconsumed":       {"name": "EV-energiförbrukning (senaste resa)"},
             "energytransferlogentry":   {"name": "EV-senaste laddning"},
             "remotestartcountdown":     {"name": "RC (❄|☀): Återstående tid"},
-            "doorlock":                 {"name": "Status: lås"},
 
             "departureschedules":       {"name": "Nästa schemalagda avgång"}
         },

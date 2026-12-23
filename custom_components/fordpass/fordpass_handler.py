@@ -497,6 +497,14 @@ class FordpassDataHandler:
         #     "vehicleSide": "DRIVER"
         # }]
 
+        # KNOWN-STATES/VALUE:
+        # "UNKNOWN",
+        # "LOCKED",
+        # "UNLOCKED",
+        # "DOUBLE_LOCKED",
+        # "NO_LOCKABLE_DEVICE",
+        # "UNRECOGNIZED"
+
         data_metrics = FordpassDataHandler.get_metrics(data)
 
         all_doors = data_metrics.get("doorLockStatus", [])
@@ -509,7 +517,7 @@ class FordpassDataHandler:
         locked_doors = 0
         for a_lock_state in all_doors:
             a_upper_case_lock_value = a_lock_state.get("value", MY_UNSUPPORTED).upper()
-            if a_upper_case_lock_value in ["LOCKED", "DOUBLE_LOCKED"]:
+            if a_upper_case_lock_value in ("LOCKED", "DOUBLE_LOCKED"):
                 # if we have an ALL_DOORS lock state, we can ignore the other door lock states
                 if "vehicleDoor" in a_lock_state and a_lock_state["vehicleDoor"].upper() == "ALL_DOORS":
                     # we instantly return the 'VEHICLE_LOCK_STATE_LOCKED' and skip the complete
@@ -552,14 +560,21 @@ class FordpassDataHandler:
         data_metrics = FordpassDataHandler.get_metrics(data)
         if "doorStatus" in data_metrics:
             for value in data_metrics.get("doorStatus", []):
-                if value["value"].upper() in ["CLOSED", "INVALID", "UNKNOWN"]:
+                a_value_uc = value["value"].upper()
+                if a_value_uc in ("CLOSED", "INVALID", "UNKNOWN"):
                     continue
+                elif a_value_uc == "AJAR":
+                    return "Ajar"
                 return "Open"
         else:
             return_closed_by_default = False
+
         if "hoodStatus" in data_metrics and "value" in data_metrics["hoodStatus"]:
-            if data_metrics["hoodStatus"]["value"].upper() == "OPEN":
+            a_value_uc = data_metrics["hoodStatus"]["value"].upper()
+            if a_value_uc == "OPEN":
                 return "Open"
+            elif a_value_uc == "AJAR":
+                return "Ajar"
             return "Closed"
         if return_closed_by_default:
             return "Closed"
@@ -570,18 +585,19 @@ class FordpassDataHandler:
         attrs = {}
         if "doorStatus" in data_metrics:
             for a_door in data_metrics.get("doorStatus", []):
+                a_value_uc = a_door['value'].upper()
                 if "vehicleSide" in a_door:
                     if "vehicleDoor" in a_door and str(a_door['vehicleDoor']).upper() == "UNSPECIFIED_FRONT":
-                        attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} FRONT")] = a_door['value']
+                        attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} FRONT")] = a_value_uc
                     elif "vehicleDoor" in a_door and str(a_door['vehicleDoor']).upper() == "UNSPECIFIED_REAR":
-                        attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} REAR")] = a_door['value']
+                        attrs[FordpassDataHandler.to_camel(f"{a_door['vehicleSide']} REAR")] = a_value_uc
                     else:
-                        attrs[FordpassDataHandler.to_camel(str(a_door['vehicleDoor']))] = a_door['value']
+                        attrs[FordpassDataHandler.to_camel(str(a_door['vehicleDoor']))] = a_value_uc
                 else:
-                    attrs[FordpassDataHandler.to_camel(str(a_door["vehicleDoor"]))] = a_door['value']
+                    attrs[FordpassDataHandler.to_camel(str(a_door["vehicleDoor"]))] = a_value_uc
 
         if "hoodStatus" in data_metrics and "value" in data_metrics["hoodStatus"]:
-            attrs["hood"] = data_metrics["hoodStatus"]["value"]
+            attrs["hood"] = data_metrics["hoodStatus"]["value"].upper()
 
         return attrs if len(attrs) > 0 else None
 
@@ -592,6 +608,8 @@ class FordpassDataHandler:
         if "windowStatus" in data_metrics:
             for window in data_metrics.get("windowStatus", []):
                 windowrange = window.get("value", {}).get("doubleRange", {})
+                # TODO: WE MIST DEBUG THIS!!
+                # I want to return also "Half" (half open)
                 if windowrange.get("lowerBound", 0.0) != 0.0 or windowrange.get("upperBound", 0.0) != 0.0:
                     return "Open"
             return "Closed"

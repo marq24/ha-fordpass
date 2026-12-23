@@ -296,26 +296,191 @@
             "globaldcpowerlimit":   {"name": "Limite de puissance DC"}
         },
         "sensor": {
+            "alarm":                    {"name": "Statut de l'alarme",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disarmed":     "Disarmed",
+                    "prearmed":     "Prearmed",
+                    "armed":        "Armed",
+                    "activated":    "Activated",
+                    "unrecognized": "Unrecognized"}
+            },
+            "dieselsystemstatus":       {"name": "Statut du système diesel",
+                "state": {
+                    "unknown":              "Unknown",
+                    "normal_operation":     "normal operation",
+                    "overloaded":           "overloaded",
+                    "cleaning_in_progress": "cleaning in progress",
+                    "at_limit":             "at limit",
+                    "over_limit":           "over limit",
+                    "unrecognized":         "Unrecognized"}
+            },
+            "doorlock":                 {"name": "Fermeture des portes",
+                "state": {
+                    "locked":       "locked",
+                    "partly_locked":"partly locked",
+                    "unlocked":     "unlocked"
+                }
+            },
+            "doorstatus":               {"name": "Statut des portes",
+                "state": {
+                    "open":     "Open",
+                    "closed":   "Closed",
+                    "ajar":     "Ajar"}
+            },
+            "elvehcharging":            {"name": "État de charge VE",
+                "state": {
+                    "unknown":                  "Unknown",
+                    "not_plugged_in":           "not plugged in",
+                    "fault":                    "fault",
+                    "station_not_compatible":   "station not compatible",
+                    "station_not_detected":     "station not detected",
+                    "in_progress":              "in progress",
+                    "scheduled":                "scheduled",
+                    "paused":                   "paused",
+                    "stopped":                  "stopped",
+                    "completed":                "completed",
+                    "discharging":              "discharging",
+                    "not_ready":                "not ready",
+                    "unrecognized":             "Unrecognized"
+                }
+            },
+            "elvehplug":                {"name": "Prise VE",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disconnected": "disconnected",
+                    "connected":    "connected",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "gearleverposition":        {"name": "Position du levier de vitesse",
+                "state": {
+                    "unknown":      "Unknown",
+                    "park":         "Park",
+                    "reverse":      "Reverse",
+                    "neutral":      "Neutral",
+                    "drive":        "Drive",
+                    "sport":        "Sport",
+                    "low":          "Low",
+                    "not_gear_1":   "not 1'st Gear",
+                    "not_gear_2":   "not 1'st Gear",
+                    "not_gear_3":   "not 3'rd Gear",
+                    "not_gear_4":   "not 4'rd Gear",
+                    "not_gear_5":   "not 5'rd Gear",
+                    "not_gear_6":   "not 6'rd Gear",
+                    "gear_1":       "1'st Gear",
+                    "gear_2":       "2'nd Gear",
+                    "gear_3":       "3'th Gear",
+                    "gear_4":       "4'th Gear",
+                    "gear_5":       "5'th Gear",
+                    "gear_6":       "6'th Gear",
+                    "gear_7":       "7'th Gear",
+                    "gear_8":       "8'th Gear",
+                    "gear_9":       "9'th Gear",
+                    "gear_10":      "10'th Gear",
+                    "gear_11":      "11'th Gear",
+                    "gear_12":      "12'th Gear",
+                    "gear_13":      "13'th Gear",
+                    "gear_14":      "14'th Gear",
+                    "gear_15":      "15'th Gear",
+                    "gear_16":      "16'th Gear",
+                    "gear_17":      "17'th Gear",
+                    "gear_18":      "18'th Gear",
+                    "gear_19":      "19'th Gear",
+                    "gear_20":      "20'th Gear",
+                    "gear_21":      "21'th Gear",
+                    "gear_22":      "22'th Gear",
+                    "gear_23":      "23'th Gear",
+                    "gear_24":      "24'th Gear",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "ignitionstatus":           {"name": "Statut de l'allumage",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "accessory":    "Accessory",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "parkingbrakestatus":       {"name": "Statut du frein de stationnement",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "tirepressure":             {"name": "Pression des pneus",
+                "state": {
+                    "unknown":          "Unknown",
+                    "unsupported":      "Unsupported",
+                    "normal_operation": "normal operation",
+                    "not_trained":      "not trained",
+                    "system_fault":     "system fault",
+                    "sensor_fault":     "sensor fault",
+                    "low_tire_pressure":"low tire pressure",
+                    "unrecognized":     "Unrecognized"
+                }
+            },
+            "windowposition":           {"name": "Position des vitres",
+                "state": {
+                    "open":     "Open",
+                    "half":     "half Open",
+                    "closed":   "Closed"}
+            },
+            "deviceconnectivity":       {"name": "Connectivité",
+                "state": {
+                    "unknown":      "Unknown",
+                    "disconnected": "disconnected",
+                    "connected":    "connected",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "seatbelt":                 {"name": "Statut de la ceinture",
+                "state": {
+                    "unknown":      "Unknown",
+                    "buckled":      "buckled",
+                    "unbuckled":    "unbuckled",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "wheeltorquestatus":        {"name": "Statut du couple roue",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "brakepedalstatus":         {"name": "Statut de la pédale de frein",
+                "state": {
+                    "unknown":      "Unknown",
+                    "off":          "off",
+                    "on":           "on",
+                    "unrecognized": "Unrecognized"
+                }
+            },
+            "remotestartstatus":        {"name": "RC (❄|☀): Statut démarrage à distance",
+                "state": {
+                    "active":   "Active",
+                    "inactive": "Inactive"
+                }
+            },
+
             "odometer":                 {"name": "Odomètre"},
             "fuel":                     {"name": "Carburant"},
             "fuelrange":                {"name": "Autonomie carburant"},
             "battery":                  {"name": "Batterie (12V)"},
             "oil":                      {"name": "Durée de vie de l'huile"},
-            "tirepressure":             {"name": "Pression des pneus"},
             "gps":                      {"name": "GPS JSON"},
-            "alarm":                    {"name": "Statut de l'alarme"},
-            "ignitionstatus":           {"name": "Statut de l'allumage"},
-            "doorstatus":               {"name": "Statut des portes"},
-            "windowposition":           {"name": "Position des vitres"},
             "lastrefresh":              {"name": "Dernière actualisation"},
             "elveh":                    {"name": "Véhicule électrique"},
-            "elvehplug":                {"name": "Prise VE"},
-            "elvehcharging":            {"name": "État de charge VE"},
             "elvehchargingpower":       {"name": "Charge VE"},
             "elvehrecuppower":          {"name": "Récupération VE"},
             "speed":                    {"name": "Vitesse"},
             "enginespeed":              {"name": "Régime moteur"},
-            "gearleverposition":        {"name": "Position du levier de vitesse"},
             "indicators":               {"name": "Clignotants"},
             "coolanttemp":              {"name": "Température du liquide de refroidissement"},
             "outsidetemp":              {"name": "Température extérieure"},
@@ -323,10 +488,8 @@
             "deepsleep":                {"name": "Mode veille"},
             "firmwareupginprogress":    {"name": "Mise à jour du firmware en cours"},
             "firmwareupgstatus":        {"name": "Mise à jour du firmware Statut"},
-            "remotestartstatus":        {"name": "RC (❄|☀): Statut démarrage à distance"},
             "zonelighting":             {"name": "Éclairage zonal"},
             "messages":                 {"name": "Messages"},
-            "dieselsystemstatus":       {"name": "Statut du système diesel"},
             "exhaustfluidlevel":        {"name": "Niveau AdBlue"},
             "events":                   {"name": "Événements"},
             "metrics":                  {"name": "Mesures"},
@@ -334,21 +497,15 @@
             "vehicles":                 {"name": "Véhicules"},
             "soc":                      {"name": "État de charge"},
             "evccstatus":               {"name": "Code statut EVCC"},
-            "seatbelt":                 {"name": "Statut de la ceinture"},
-            "deviceconnectivity":       {"name": "Connectivité"},
             "yawrate":                  {"name": "Taux de lacet"},
             "acceleration":             {"name": "Accélération"},
-            "brakepedalstatus":         {"name": "Statut de la pédale de frein"},
             "braketorque":              {"name": "Couple de frein"},
             "acceleratorpedalposition": {"name": "Position de la pédale d'accélérateur"},
-            "parkingbrakestatus":       {"name": "Statut du frein de stationnement"},
             "torqueattransmission":     {"name": "Couple à la transmission"},
-            "wheeltorquestatus":        {"name": "Statut du couple roue"},
             "cabintemperature":         {"name": "Température de l'habitacle"},
             "lastenergyconsumed":       {"name": "Consommation d'énergie VE (dernier trajet)"},
             "energytransferlogentry":   {"name": "Dernière session de charge VE"},
-            "remotestartcountdown":     {"name": "RC (❄|☀): Temps restant"},
-            "doorlock":                 {"name": "Fermeture des portes"}
+            "remotestartcountdown":     {"name": "RC (❄|☀): Temps restant"}
         },
         "select": {
             "zonelighting": {
