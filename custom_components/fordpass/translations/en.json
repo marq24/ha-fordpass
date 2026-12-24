@@ -490,6 +490,15 @@
                     "Inactive": "Inactive"
                 }
             },
+            "firmwareupgstatus":        {"name": "Firmware Update Status",
+                "state": {
+                    "idle":         "idle",
+                    "downloading":  "downloading",
+                    "installing":   "installing",
+                    "installed":    "installed",
+                    "failed":       "failed"
+                }
+            },
 
             "odometer":                 {"name": "Odometer"},
             "fuel":                     {"name": "Fuel"},
@@ -509,7 +518,6 @@
             "engineoiltemp":            {"name": "Temperature Engine Oil"},
             "deepsleep":                {"name": "Sleep Mode"},
             "firmwareupginprogress":    {"name": "Firmware Update Status"},
-            "firmwareupgstatus":        {"name": "Firmware Update Status"},
             "zonelighting":             {"name": "Zone Lighting"},
             "messages":                 {"name": "Messages"},
             "exhaustfluidlevel":        {"name": "AdBlue Level"},

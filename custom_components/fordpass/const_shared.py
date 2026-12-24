@@ -124,10 +124,10 @@ OTA_DEPLOYMENT_STATE_MAP: Final = {
 OTA_TRIGGER_STATE_MAP: Final = {
     "requested":                                "requested",
     "request_delivery_queued":                  "requested",
-    "oem_cloud_delivery_in_progress":            "sending",
-    "oem_cloud_translation_in_progress":         "sending",
-    "oem_cloud_to_device_delivery_in_progress":  "sending",
-    "request_queued":                            "sending",
-    "success":                                   "acknowledged",
-    "failed":                                     "failed",
+    "oem_cloud_delivery_in_progress":           "sending",
+    "oem_cloud_translation_in_progress":        "sending",
+    "oem_cloud_to_device_delivery_in_progress": "sending",
+    "request_queued":                           "sending",
+    "success":                                  "acknowledged",
+    "failed":                                   "failed",
 }

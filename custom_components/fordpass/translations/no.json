@@ -471,6 +471,15 @@
                     "Inactive": "Inactive"
                 }
             },
+            "firmwareupgstatus":        {"name": "Programvareoppdatering Status",
+                "state": {
+                    "idle":         "idle",
+                    "downloading":  "downloading",
+                    "installing":   "installing",
+                    "installed":    "installed",
+                    "failed":       "failed"
+                }
+            },
 
             "odometer":                 {"name": "Kilometerstand"},
             "fuel":                     {"name": "Drivstoff"},
@@ -489,7 +498,6 @@
             "engineoiltemp":            {"name": "Temperatur: motorolje"},
             "deepsleep":                {"name": "Dvalemodus"},
             "firmwareupginprogress":    {"name": "Programvareoppdatering pågår"},
-            "firmwareupgstatus":        {"name": "Programvareoppdatering Status"},
             "zonelighting":             {"name": "Sonebelysning"},
             "messages":                 {"name": "Meldinger"},
             "exhaustfluidlevel":        {"name": "AdBlue-nivå"},
