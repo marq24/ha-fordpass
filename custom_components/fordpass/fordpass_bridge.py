@@ -1949,7 +1949,7 @@ class ConnectedFordPassVehicle:
                 # the ETL was finally updated :-/
                 await asyncio.sleep(int(delay * random.uniform(0.95, 1.25)))
 
-                if not self._car_session_state.has_newer_charging_in_progress_than_etl_refresh_has_been_requested():
+                if self._car_session_state.has_newer_charging_in_progress_than_etl_refresh_has_been_requested():
                     _LOGGER.info(f"{self.vli}ETL: cancel update attempts since '_car_session_state' have another charging session after the etl has been requested [attempt {attempt}/10]")
                     break
 
