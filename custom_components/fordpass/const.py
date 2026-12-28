@@ -225,6 +225,35 @@ for a_key in LEGACY_REGION_KEYS:
     REGIONS_STRICT.pop(a_key)
 
 TRANSLATIONS: Final = {
+    "vi": {
+        "account": "Tài khoản",
+        "deu": "Đức",
+        "fra": "Pháp",
+        "nld": "Hà Lan",
+        "ita": "Ý",
+        "esp": "Tây Ban Nha",
+        "nor": "Na Uy",
+        "pol": "Ba Lan",
+        "prt": "Bồ Đào Nha",
+        "gbr": "Vương quốc Anh và Bắc Ireland",
+        "aus": "Úc",
+        "nzl": "New Zealand",
+        "zaf": "Nam Phi",
+        "vnm": "Việt Nam",
+        "can": "Canada",
+        "mex": "Mexico",
+        "usa": "Hoa Kỳ",
+        "bra": "Brazil",
+        "arg": "Argentina",
+        "rest_of_europe": "Các nước châu Âu khác",
+        "rest_of_world": "Các nước còn lại",
+        "lincoln_usa": "Hoa Kỳ",
+        "USA": "USA (LEGACY)", "Canada":"Canada (LEGACY)", "Australia":"Australia (LEGACY)", "UK&Europe":"UK&Europe (LEGACY)", "Netherlands":"Netherlands (LEGACY)",
+        "coord_null_data": "Không lấy được dữ liệu. Hãy xem nhật ký hệ thống của Home Assistant để biết lỗi.",
+        "coord_no_vehicle_data": "Không lấy được dữ liệu của xe đã cấu hình. Hãy xem nhật ký hệ thống của Home Assistant để biết lỗi.",
+        "coord_user_not_authorized": "Tài khoản hiện tại chưa có quyền với xe này:",
+        "websocket_start_failed": "Không mở được kết nối trực tiếp trong vòng một phút. Hãy xem nhật ký hệ thống của Home Assistant để biết lỗi."
+    },
     "de":{
         "account": "Konto",
         "deu": "Deutschland",

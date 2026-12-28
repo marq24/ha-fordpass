@@ -1,0 +1,966 @@
+{
+  "selector": {
+    "region": {
+      "options": {
+        "aaa": "------ Xe FORD ------",
+        "deu": "Đức",
+        "dnk": "Đan Mạch",
+        "fra": "Pháp",
+        "nld": "Hà Lan",
+        "ita": "Ý",
+        "esp": "Tây Ban Nha",
+        "nor": "Na Uy",
+        "pol": "Ba Lan",
+        "prt": "Bồ Đào Nha",
+        "gbr": "Vương quốc Anh và Bắc Ireland",
+        "aus": "Úc [cần tài khoản 'ford.com.au/ford.co.nz']",
+        "nzl": "New Zealand [cần tài khoản 'ford.co.nz/ford.com.au']",
+        "zaf": "Nam Phi [cần tài khoản 'ford.co.za']",
+        "vnm": "Việt Nam [cần tài khoản Ford đăng ký bằng số di động Việt Nam]",
+        "can": "Canada",
+        "mex": "Mexico",
+        "usa": "Hoa Kỳ",
+        "bra": "Brazil [cần tài khoản 'ford.com.br/ford.com.ar']",
+        "arg": "Argentina [cần tài khoản 'ford.com.ar/ford.com.br']",
+        "rest_of_europe": "Các nước châu Âu khác",
+        "rest_of_world": "Các nước còn lại",
+        "zzz": "------ Xe LINCOLN ------",
+        "lincoln_usa": "Hoa Kỳ"
+      }
+    },
+    "setup_type": {
+      "options": {
+        "new_account": "Thêm tài khoản FordPass™/The Lincoln Way™ mới hoặc cấu hình vùng mới",
+        "add_vehicle": "Thêm xe từ tài khoản/vùng FordPass™/The Lincoln Way™ đã có"
+      }
+    },
+    "brand": {
+      "options": {
+        "ford": "Xe Ford - ứng dụng FordPass™",
+        "lincoln": "Xe Lincoln - ứng dụng The Lincoln Way™"
+      }
+    },
+    "precondition_temperature": {
+      "options": {
+        "low": "Mát",
+        "medium": "Vừa",
+        "high": "Ấm",
+        "off": "Tắt"
+      }
+    },
+    "schedule_days": {
+      "options": {
+        "monday": "01 Thứ hai",
+        "tuesday": "02 Thứ ba",
+        "wednesday": "03 Thứ tư",
+        "thursday": "04 Thứ năm",
+        "friday": "05 Thứ sáu",
+        "saturday": "06 Thứ bảy",
+        "sunday": "07 Chủ nhật"
+      }
+    }
+  },
+  "config": {
+    "abort": {
+      "already_configured": "Tài khoản này đã được cấu hình",
+      "no_vehicles": "Tài khoản không có xe nào, hoặc tất cả xe đã được cấu hình",
+      "reauth_successful": "Đã cấp quyền lại",
+      "reconfigure_successful": "Đã cấu hình lại",
+      "reauth_reload_failed": "Đã cấp quyền lại\n\nNhưng chưa tải lại được bộ tích hợp. Hãy khởi động lại Home Assistant hoặc xem nhật ký để biết thêm",
+      "reauth_unsuccessful": "Cấp quyền lại KHÔNG thành công\n\nHãy kiểm tra token và thử lại",
+      "reauth_not_possible": "Không tìm thấy vùng hợp lệ\n\nBạn cần cấu hình lại bộ tích hợp",
+      "no_filesystem_access": "Bộ tích hợp cần ghi được vào ổ đĩa của Home Assistant để lưu mã truy cập tài khoản FordPass™/The Lincoln Way™.\n\nMột thư mục con sẽ được tạo trong '.storage/', nhưng hiện chưa tạo được. Xem chi tiết trong nhật ký của Home Assistant.\n\nHãy kiểm tra Home Assistant (hoặc container Docker) đang chạy bằng người dùng có quyền ghi, rồi thiết lập lại bộ tích hợp.",
+      "no_brand": "Không xác định được hãng xe (Ford hoặc Lincoln)"
+    },
+    "error": {
+      "cannot_connect": "Không kết nối được",
+      "invalid_auth": "Sai thông tin đăng nhập",
+      "invalid_vin": "Tài khoản này không có xe với số VIN đã nhập",
+      "invalid_mobile": "Vùng Nam Phi cần dùng số di động làm tên đăng nhập",
+      "invalid_token": "Token không hợp lệ. Hãy kiểm tra lại địa chỉ đã sao chép, địa chỉ phải bắt đầu bằng fordapp:// (hoặc lincolnapp://)",
+      "unknown": "Lỗi không xác định"
+    },
+    "step": {
+      "user": {
+        "title": "Thêm tài khoản FordPass™/The Lincoln Way™ hoặc xe mới",
+        "description": "Bạn đã cấu hình ít nhất một tài khoản FordPass™/The Lincoln Way™. Hãy chọn thêm một xe khác, hay thêm tài khoản (hoặc vùng) mới.\n-- --\n### Lưu ý khi có nhiều xe\n\nỨng dụng FordPass™ và bộ tích hợp này dùng một kết nối trực tiếp tới máy chủ Ford, kết nối đó mỗi lúc chỉ gắn với một xe. Vì vậy, nếu tài khoản có __nhiều__ xe, mỗi lúc chỉ dùng được một xe.\n\nXem chi tiết tại: {repo}?tab=readme-ov-file#multi-vehicle-support",
+        "data": {
+          "setup_type": "Bạn muốn làm gì?"
+        },
+        "data_description": {
+          "setup_type": "Nếu thêm xe thứ hai bằng cùng một tài khoản, mỗi lúc chỉ một xe được hoạt động trong Home Assistant, nếu không mã truy cập của hai xe sẽ ghi đè lên nhau"
+        }
+      },
+      "select_account": {
+        "title": "Chọn tài khoản FordPass™/The Lincoln Way™",
+        "description": "Chọn tài khoản FordPass™/The Lincoln Way™ có xe bạn muốn thêm.",
+        "data": {
+          "account": "Tài khoản FordPass™/The Lincoln Way™"
+        },
+        "data_description": {
+          "account": "Nếu thêm xe thứ hai bằng cùng một tài khoản, mỗi lúc chỉ một xe được hoạt động trong Home Assistant, nếu không mã truy cập của hai xe sẽ ghi đè lên nhau"
+        }
+      },
+      "token": {
+        "title": "Thiết lập token",
+        "description": "Bước này cần một cửa sổ trình duyệt thứ hai, có bật công cụ dành cho nhà phát triển (F12), để lấy mã truy cập.\n\nXem chi tiết trong [Hướng dẫn thiết lập]({repo}/blob/main/doc/OBTAINING_TOKEN.md).\n\nCác bước:\n1. Sao chép địa chỉ bên dưới, hoặc bấm vào liên kết này (phải mở ở tab hoặc cửa sổ mới): [Bắt đầu cấp quyền]({url})\n2. Mở một cửa sổ trình duyệt khác, bật công cụ dành cho nhà phát triển (F12), rồi dán địa chỉ vừa sao chép\n3. Đăng nhập bằng tài khoản FordPass™/The Lincoln Way™. Sau khi đăng nhập, trang có thể quay mãi, như vậy là bình thường\n4. Trong thẻ Network, chờ đến khi thấy yêu cầu có `?code=`\n5. Sao chép toàn bộ `Request-URL` của yêu cầu đó và dán vào ô Token bên dưới\n6. Bấm Gửi đi để tiếp tục\n\n> [!TIP]\n> JosephBlock có một công cụ riêng giúp lấy mã mà không cần công cụ dành cho nhà phát triển. Nếu bạn đồng ý cài thêm một ứng dụng nhỏ trên máy tính, hãy tải tại: [{github_root}/JosephBlock/fordapp-handler]({github_root}/JosephBlock/fordapp-handler).",
+        "data": {
+          "url": "Địa chỉ: sao chép vào trình duyệt",
+          "tokenstr": "Token: sau khi đăng nhập xong, dán toàn bộ `Request-URL` vào đây"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Cần cấp quyền lại",
+        "description": "Token cũ không còn hợp lệ. Bạn cần lấy token mới cho tài khoản {username}.\n\nXem chi tiết trong [Hướng dẫn thiết lập]({repo}/blob/main/doc/OBTAINING_TOKEN.md).\n\nCác bước:\n1. Sao chép địa chỉ bên dưới, hoặc bấm vào liên kết này (phải mở ở tab hoặc cửa sổ mới): [Bắt đầu cấp quyền]({url})\n2. Mở một cửa sổ trình duyệt khác, bật công cụ dành cho nhà phát triển (F12), rồi dán địa chỉ vừa sao chép\n3. Đăng nhập bằng tài khoản FordPass™/The Lincoln Way™. Sau khi đăng nhập, trang có thể quay mãi, như vậy là bình thường\n4. Trong thẻ Network, chờ đến khi thấy yêu cầu có `?code=`\n5. Sao chép toàn bộ `Request-URL` của yêu cầu đó và dán vào ô Token bên dưới\n6. Bấm Gửi đi để tiếp tục\n\n> [!TIP]\n> JosephBlock có một công cụ riêng giúp lấy mã mà không cần công cụ dành cho nhà phát triển. Nếu bạn đồng ý cài thêm một ứng dụng nhỏ trên máy tính, hãy tải tại: [{github_root}/JosephBlock/fordapp-handler]({github_root}/JosephBlock/fordapp-handler).",
+        "data": {
+          "url": "Địa chỉ: sao chép vào trình duyệt",
+          "tokenstr": "Token: sau khi đăng nhập xong, dán toàn bộ `Request-URL` vào đây"
+        }
+      },
+      "brand": {
+        "data": {
+          "brand": "Chọn hãng xe"
+        }
+      },
+      "new_account_ford": {
+        "data": {
+          "password": "Mật khẩu FordPass™",
+          "username": "Tên đăng nhập FordPass™ (email hoặc số di động)",
+          "region": "Vùng FordPass™"
+        },
+        "data_description": {
+          "username": "Nếu dùng số di động, hãy bỏ số 0 ở đầu và thêm dấu + cùng mã quốc gia (ví dụ +84912345678)",
+          "region": "Vùng phải khớp với nơi bạn đăng ký tài khoản FordPass™. Xem thêm trên GitHub"
+        }
+      },
+      "new_account_lincoln": {
+        "data": {
+          "password": "Mật khẩu The Lincoln Way™",
+          "username": "Tên đăng nhập The Lincoln Way™ (email hoặc số di động)",
+          "region": "Vùng The Lincoln Way™"
+        },
+        "data_description": {
+          "username": "Nếu dùng số di động, hãy bỏ số 0 ở đầu và thêm dấu + cùng mã quốc gia (ví dụ +84912345678)",
+          "region": "Vùng phải khớp với nơi bạn đăng ký tài khoản The Lincoln Way™. Xem thêm trên GitHub"
+        }
+      },
+      "vehicle": {
+        "title": "Chọn xe cần thêm",
+        "description": "Chỉ hiện những xe chưa được thêm",
+        "data": {
+          "vin": "Số VIN"
+        }
+      },
+      "vin": {
+        "title": "Nhập số VIN",
+        "description": "Không tự tìm thấy xe nào, hãy nhập số VIN của xe.",
+        "data": {
+          "vin": "Số VIN của xe"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "pressure_unit": "Đơn vị áp suất",
+          "update_interval": "Khoảng cách giữa các lần hỏi máy chủ Ford (giây)",
+          "scan_interval": "Khoảng cách giữa các lần hỏi máy chủ Ford (giây)",
+          "skip_data_existance_check": "Bỏ qua kiểm tra có dữ liệu",
+          "force_remote_climate_control": "Luôn hiện các mục điều hoà từ xa (❄|☀)",
+          "log_to_filesystem": "Ghi phản hồi của máy chủ Ford ra ổ đĩa của Home Assistant"
+        },
+        "data_description": {
+          "update_interval": "Tối thiểu 30 giây",
+          "scan_interval": "Tối thiểu 30 giây",
+          "skip_data_existance_check": "Mặc định, bộ tích hợp chỉ thêm những mục mà xe có gửi dữ liệu (trừ vài ngoại lệ). Bật mục này để bỏ qua việc kiểm tra đó.",
+          "force_remote_climate_control": "Khi bật, thiết lập do Ford quy định sẽ bị bỏ qua.",
+          "log_to_filesystem": "Không nên bật trong thời gian dài! Các file nằm ở: './storage/{integration_name}/data_dumps'"
+        },
+        "description": "Tuỳ chọn của bộ tích hợp"
+      }
+    }
+  },
+  "services": {
+    "refresh_status": {
+      "name": "Làm mới trạng thái xe",
+      "description": "Yêu cầu xe gửi trạng thái mới nhất (có thể mất tới 5 phút)"
+    },
+    "clear_tokens": {
+      "name": "Xoá token",
+      "description": "Xoá các mã truy cập đã lưu (sau đó phải cấp quyền lại)"
+    },
+    "reload": {
+      "name": "Tải lại",
+      "description": "Tải lại bộ tích hợp FordPass"
+    },
+    "poll_api": {
+      "name": "Hỏi máy chủ Ford",
+      "description": "Lấy dữ liệu ngay (Cảnh báo: làm quá thường xuyên có thể bị Ford khoá tài khoản)"
+    },
+    "delete_message": {
+      "name": "Xoá tin nhắn FordPass",
+      "description": "Xoá một tin nhắn theo mã tin nhắn.",
+      "fields": {
+        "msgid": {
+          "name": "Mã tin nhắn",
+          "description": "Nhập mã của tin nhắn cần xoá"
+        }
+      }
+    },
+    "update_departure_schedule": {
+      "name": "Đặt lịch khởi hành",
+      "description": "Đặt giờ khởi hành và nhiệt độ chuẩn bị sẵn cho các ngày đã chọn.",
+      "fields": {
+        "hour": {
+          "name": "Giờ",
+          "description": "Giờ khởi hành (0-23)"
+        },
+        "minute": {
+          "name": "Phút",
+          "description": "Phút khởi hành, bước 5 phút (0-55)"
+        },
+        "precondition_temperature": {
+          "name": "Nhiệt độ chuẩn bị sẵn"
+        },
+        "schedule_days": {
+          "name": "Ngày",
+          "description": "Chọn một hoặc nhiều ngày trong tuần"
+        }
+      }
+    },
+    "delete_departure_schedule_by_days": {
+      "name": "Xoá lịch khởi hành theo ngày",
+      "description": "Xoá lịch khởi hành đầu tiên của các ngày đã chọn.",
+      "fields": {
+        "schedule_days": {
+          "name": "Ngày",
+          "description": "Chọn một hoặc nhiều ngày trong tuần"
+        }
+      }
+    },
+    "delete_departure_schedule_by_ids": {
+      "name": "Xoá lịch khởi hành theo mã",
+      "description": "Xoá lịch khởi hành theo mã lịch (xem thuộc tính 'schedule' của cảm biến 'Lần khởi hành đã hẹn tiếp theo').",
+      "fields": {
+        "schedule_ids": {
+          "name": "Mã lịch",
+          "description": "Nhập một hoặc nhiều mã, dạng danh sách (ví dụ [1,2,3]) hoặc cách nhau bằng dấu phẩy (ví dụ 1,2,3)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "update_data": {
+        "name": "Cập nhật từ máy chủ Ford"
+      },
+      "request_refresh": {
+        "name": "Yêu cầu xe gửi số liệu mới"
+      },
+      "doorlock": {
+        "name": "Khoá cửa"
+      },
+      "doorunlock": {
+        "name": "Mở khoá cửa"
+      },
+      "evstart": {
+        "name": "Bắt đầu sạc"
+      },
+      "evcancel": {
+        "name": "Sạc tiếp"
+      },
+      "evpause": {
+        "name": "Tạm dừng sạc"
+      },
+      "hafshort": {
+        "name": "Bóp còi, nháy đèn [1 giây]"
+      },
+      "hafdefault": {
+        "name": "Bóp còi, nháy đèn [3 giây]"
+      },
+      "haflong": {
+        "name": "Bóp còi, nháy đèn [5 giây]"
+      },
+      "extendremotestart": {
+        "name": "Từ xa (❄|☀): Thêm thời gian"
+      },
+      "msgdeleteall": {
+        "name": "Tin nhắn: Xoá tất cả"
+      },
+      "msgdeletelast": {
+        "name": "Tin nhắn: Xoá tin mới nhất"
+      },
+      "trailerlightcheckon": {
+        "name": "Kiểm tra đèn rơ-moóc: Bật"
+      },
+      "trailerlightcheckoff": {
+        "name": "Kiểm tra đèn rơ-moóc: Tắt"
+      },
+      "propowerrefresh": {
+        "name": "Pro Power Onboard: Refresh"
+      },
+      "wallboxrefresh": {
+        "name": "Wallbox: Refresh"
+      },
+      "wallboxreset": {
+        "name": "Wallbox: Soft Reset"
+      },
+      "openwindows": {
+        "name": "Mở tất cả kính"
+      },
+      "closewindows": {
+        "name": "Đóng tất cả kính"
+      },
+      "eltupdate": {
+        "name": "EnergyTransferLog Update"
+      }
+    },
+    "device_tracker": {
+      "tracker": {
+        "name": "Vị trí xe"
+      }
+    },
+    "image": {
+      "vehicleimage": {
+        "name": "Ảnh xe"
+      }
+    },
+    "lock": {
+      "doorlock": {
+        "name": "Khoá cửa"
+      }
+    },
+    "switch": {
+      "ignition": {
+        "name": "Từ xa (❄|☀): Nổ máy"
+      },
+      "elvehcharge": {
+        "name": "Sạc xe (tạm dừng)"
+      },
+      "guardmode": {
+        "name": "Chế độ canh gác"
+      },
+      "autosoftwareupdates": {
+        "name": "Tự động cập nhật phần mềm"
+      },
+      "rccdefrostrear": {
+        "name": "Từ xa (❄|☀): Sấy kính sau"
+      },
+      "rccdefrostfront": {
+        "name": "Từ xa (❄|☀): Sấy kính trước"
+      },
+      "rccsteeringwheel": {
+        "name": "Từ xa (❄|☀): Sưởi vô lăng"
+      },
+      "departuretimes": {
+        "name": "Giờ khởi hành"
+      },
+      "wallboxavailability": {
+        "name": "Wallbox: Availability"
+      }
+    },
+    "number": {
+      "rcctemperature": {
+        "name": "Từ xa (❄|☀): Nhiệt độ điều hoà"
+      },
+      "elvehtargetcharge": {
+        "name": "Mức sạc mục tiêu"
+      },
+      "globaltargetsoc": {
+        "name": "Chung: Mức sạc mục tiêu"
+      },
+      "globalaccurrentlimit": {
+        "name": "Giới hạn dòng sạc AC"
+      },
+      "globaldcpowerlimit": {
+        "name": "Giới hạn công suất sạc DC"
+      },
+      "wallboxmaxchargerate": {
+        "name": "Wallbox: Max Charge Rate"
+      }
+    },
+    "sensor": {
+      "alarm": {
+        "name": "Báo động chống trộm",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "DISARMED": "Đã tắt",
+          "PREARMED": "Sắp bật",
+          "ARMED": "Đã bật",
+          "ACTIVATED": "Đang báo động",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "dieselsystemstatus": {
+        "name": "Hệ thống khí xả diesel",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "NORMAL_OPERATION": "Bình thường",
+          "OVERLOADED": "Quá tải",
+          "CLEANING_IN_PROGRESS": "Đang tự làm sạch",
+          "AT_LIMIT": "Đã tới giới hạn",
+          "OVER_LIMIT": "Vượt giới hạn",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "doorlock": {
+        "name": "Trạng thái khoá",
+        "state": {
+          "LOCKED": "Đã khoá",
+          "PARTLY_LOCKED": "Khoá một phần",
+          "UNLOCKED": "Chưa khoá"
+        }
+      },
+      "doorstatus": {
+        "name": "Cửa xe",
+        "state": {
+          "Open": "Mở",
+          "Closed": "Đóng",
+          "Ajar": "Khép chưa chặt"
+        }
+      },
+      "elvehcharging": {
+        "name": "Trạng thái sạc",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "NOT_PLUGGED_IN": "Chưa cắm sạc",
+          "FAULT": "Lỗi",
+          "STATION_NOT_COMPATIBLE": "Trạm sạc không tương thích",
+          "STATION_NOT_DETECTED": "Không thấy trạm sạc",
+          "IN_PROGRESS": "Đang sạc",
+          "SCHEDULED": "Đã hẹn giờ",
+          "PAUSED": "Tạm dừng",
+          "STOPPED": "Đã dừng",
+          "COMPLETED": "Đã xong",
+          "DISCHARGING": "Đang xả",
+          "NOT_READY": "Chưa sẵn sàng",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "elvehplug": {
+        "name": "Phích sạc",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "DISCONNECTED": "Mất kết nối",
+          "CONNECTED": "Đã kết nối",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "gearleverposition": {
+        "name": "Vị trí cần số",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "PARK": "P (đỗ)",
+          "REVERSE": "R (lùi)",
+          "NEUTRAL": "N (mo)",
+          "DRIVE": "D (tiến)",
+          "SPORT": "S (thể thao)",
+          "LOW": "L (số thấp)",
+          "NOT_GEAR_1": "Không phải số 1",
+          "NOT_GEAR_2": "Không phải số 2",
+          "NOT_GEAR_3": "Không phải số 3",
+          "NOT_GEAR_4": "Không phải số 4",
+          "NOT_GEAR_5": "Không phải số 5",
+          "NOT_GEAR_6": "Không phải số 6",
+          "GEAR_1": "Số 1",
+          "GEAR_2": "Số 2",
+          "GEAR_3": "Số 3",
+          "GEAR_4": "Số 4",
+          "GEAR_5": "Số 5",
+          "GEAR_6": "Số 6",
+          "GEAR_7": "Số 7",
+          "GEAR_8": "Số 8",
+          "GEAR_9": "Số 9",
+          "GEAR_10": "Số 10",
+          "GEAR_11": "Số 11",
+          "GEAR_12": "Số 12",
+          "GEAR_13": "Số 13",
+          "GEAR_14": "Số 14",
+          "GEAR_15": "Số 15",
+          "GEAR_16": "Số 16",
+          "GEAR_17": "Số 17",
+          "GEAR_18": "Số 18",
+          "GEAR_19": "Số 19",
+          "GEAR_20": "Số 20",
+          "GEAR_21": "Số 21",
+          "GEAR_22": "Số 22",
+          "GEAR_23": "Số 23",
+          "GEAR_24": "Số 24",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "ignitionstatus": {
+        "name": "Khoá điện",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "OFF": "Tắt",
+          "ACCESSORY": "Chỉ bật điện",
+          "ON": "Bật",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "parkingbrakestatus": {
+        "name": "Phanh tay",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "OFF": "Tắt",
+          "ON": "Bật",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "tirepressure": {
+        "name": "Áp suất lốp",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "UNSUPPORTED": "Không hỗ trợ",
+          "NORMAL_OPERATION": "Bình thường",
+          "NOT_TRAINED": "Chưa học cảm biến",
+          "SYSTEM_FAULT": "Lỗi hệ thống",
+          "SENSOR_FAULT": "Lỗi cảm biến",
+          "LOW_TIRE_PRESSURE": "Áp suất lốp thấp",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "windowposition": {
+        "name": "Cửa kính",
+        "state": {
+          "Open": "Mở",
+          "Half": "Mở một nửa",
+          "Closed": "Đóng"
+        }
+      },
+      "deviceconnectivity": {
+        "name": "Kết nối mạng của xe",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "DISCONNECTED": "Mất kết nối",
+          "CONNECTED": "Đã kết nối",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "seatbelt": {
+        "name": "Dây an toàn",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "BUCKLED": "Đã cài",
+          "UNBUCKLED": "Chưa cài",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "wheeltorquestatus": {
+        "name": "Mô-men xoắn bánh xe",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "OFF": "Tắt",
+          "ON": "Bật",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "brakepedalstatus": {
+        "name": "Bàn đạp phanh",
+        "state": {
+          "UNKNOWN": "Không rõ",
+          "OFF": "Tắt",
+          "ON": "Bật",
+          "UNRECOGNIZED": "Không nhận dạng được"
+        }
+      },
+      "remotestartstatus": {
+        "name": "Nổ máy từ xa",
+        "state": {
+          "Active": "Đang chạy",
+          "Inactive": "Không chạy"
+        }
+      },
+      "firmwareupgstatus": {
+        "name": "Trạng thái cập nhật phần mềm",
+        "state": {
+          "idle": "Không có cập nhật",
+          "downloading": "Đang tải về",
+          "installing": "Đang cài đặt",
+          "installed": "Đã cài đặt",
+          "failed": "Không thành công"
+        }
+      },
+      "odometer": {
+        "name": "Tổng số km"
+      },
+      "fuel": {
+        "name": "Mức nhiên liệu"
+      },
+      "fuelrange": {
+        "name": "Quãng đường còn đi được"
+      },
+      "battery": {
+        "name": "Ắc quy (12V)"
+      },
+      "oil": {
+        "name": "Tuổi thọ dầu máy"
+      },
+      "gps": {
+        "name": "Toạ độ GPS (JSON)"
+      },
+      "lastrefresh": {
+        "name": "Lần cập nhật gần nhất"
+      },
+      "elveh": {
+        "name": "Dữ liệu xe điện"
+      },
+      "elvehchargingpower": {
+        "name": "Công suất sạc"
+      },
+      "elvehrecuppower": {
+        "name": "Công suất thu hồi"
+      },
+      "speed": {
+        "name": "Tốc độ"
+      },
+      "enginespeed": {
+        "name": "Vòng tua máy"
+      },
+      "indicators": {
+        "name": "Đèn cảnh báo"
+      },
+      "coolanttemp": {
+        "name": "Nhiệt độ nước làm mát"
+      },
+      "outsidetemp": {
+        "name": "Nhiệt độ ngoài trời"
+      },
+      "engineoiltemp": {
+        "name": "Nhiệt độ dầu máy"
+      },
+      "deepsleep": {
+        "name": "Chế độ ngủ"
+      },
+      "firmwareupginprogress": {
+        "name": "Trạng thái cập nhật phần mềm"
+      },
+      "zonelighting": {
+        "name": "Đèn quanh xe"
+      },
+      "messages": {
+        "name": "Tin nhắn"
+      },
+      "exhaustfluidlevel": {
+        "name": "Mức AdBlue"
+      },
+      "events": {
+        "name": "Sự kiện"
+      },
+      "metrics": {
+        "name": "Số đo"
+      },
+      "states": {
+        "name": "Trạng thái"
+      },
+      "vehicles": {
+        "name": "Các xe"
+      },
+      "etl": {
+        "name": "Nhật ký sạc"
+      },
+      "soc": {
+        "name": "Mức pin"
+      },
+      "evccstatus": {
+        "name": "Mã trạng thái EVCC"
+      },
+      "yawrate": {
+        "name": "Tốc độ xoay thân xe"
+      },
+      "acceleration": {
+        "name": "Gia tốc"
+      },
+      "braketorque": {
+        "name": "Mô-men phanh"
+      },
+      "acceleratorpedalposition": {
+        "name": "Vị trí chân ga"
+      },
+      "torqueattransmission": {
+        "name": "Mô-men tại hộp số"
+      },
+      "cabintemperature": {
+        "name": "Nhiệt độ trong xe"
+      },
+      "lastenergyconsumed": {
+        "name": "Điện năng tiêu thụ (chuyến gần nhất)"
+      },
+      "energytransferlogentry": {
+        "name": "Lần sạc gần nhất"
+      },
+      "remotestartcountdown": {
+        "name": "Từ xa (❄|☀): Thời gian còn lại"
+      },
+      "departureschedules": {
+        "name": "Lần khởi hành đã hẹn tiếp theo"
+      },
+      "otaschedule": {
+        "name": "Lần kiểm tra cập nhật OTA tiếp theo"
+      },
+      "lastfirmwareupdate": {
+        "name": "Lần cập nhật phần mềm gần nhất"
+      },
+      "firmwareupdatehistory": {
+        "name": "Lịch sử cập nhật phần mềm"
+      },
+      "otareadiness": {
+        "name": "Sẵn sàng cập nhật OTA"
+      },
+      "otareleasenotes": {
+        "name": "Ghi chú bản cập nhật OTA"
+      },
+      "plugandcharge": {
+        "name": "Plug & Charge"
+      },
+      "propower": {
+        "name": "Pro Power Onboard"
+      },
+      "propowerbedoutleta": {
+        "name": "Pro Power Onboard Bed Outlet A"
+      },
+      "propowerbedoutletb": {
+        "name": "Pro Power Onboard Bed Outlet B"
+      },
+      "propowercabinfrunkoutlets": {
+        "name": "Pro Power Onboard Cabin & Frunk Outlets"
+      },
+      "wallboxstatus": {
+        "name": "Wallbox: Status"
+      },
+      "batteryvoltage": {
+        "name": "Điện áp ắc quy (12V)"
+      },
+      "batteryloadstatus": {
+        "name": "Trạng thái tải ắc quy (12V)"
+      },
+      "driverwindow": {
+        "name": "Kính bên lái"
+      },
+      "passengerwindow": {
+        "name": "Kính bên phụ"
+      },
+      "reardriverwindow": {
+        "name": "Kính sau bên lái"
+      },
+      "rearpassengerwindow": {
+        "name": "Kính sau bên phụ"
+      },
+      "checkenginelight": {
+        "name": "Đèn báo lỗi động cơ"
+      },
+      "brakesystemwarning": {
+        "name": "Cảnh báo hệ thống phanh"
+      },
+      "abswarning": {
+        "name": "Cảnh báo ABS"
+      },
+      "airbagwarning": {
+        "name": "Cảnh báo túi khí"
+      },
+      "lowfuelwarning": {
+        "name": "Cảnh báo sắp hết nhiên liệu"
+      },
+      "lowbatterywarning": {
+        "name": "Cảnh báo ắc quy yếu"
+      },
+      "tractioncontrolwarning": {
+        "name": "Cảnh báo kiểm soát lực kéo"
+      },
+      "enginefaultindicator": {
+        "name": "Cảnh báo lỗi động cơ"
+      }
+    },
+    "select": {
+      "zonelighting": {
+        "name": "Đèn quanh xe",
+        "state": {
+          "0": "Bật",
+          "1": "Phía trước",
+          "2": "Phía sau",
+          "3": "Bên lái",
+          "4": "Bên phụ",
+          "off": "Tắt"
+        }
+      },
+      "rcctemperature": {
+        "name": "Từ xa (❄|☀): Nhiệt độ",
+        "state": {
+          "lo": "THẤP NHẤT",
+          "16_0": "16.0°C",
+          "16_5": "16.5°C",
+          "17_0": "17.0°C",
+          "17_5": "17.5°C",
+          "18_0": "18.0°C",
+          "18_5": "18.5°C",
+          "19_0": "19.0°C",
+          "19_5": "19.5°C",
+          "20_0": "20.0°C",
+          "20_5": "20.5°C",
+          "21_0": "21.0°C",
+          "21_5": "21.5°C",
+          "22_0": "22.0°C",
+          "22_5": "22.5°C",
+          "23_0": "23.0°C",
+          "23_5": "23.5°C",
+          "24_0": "24.0°C",
+          "24_5": "24.5°C",
+          "25_0": "25.0°C",
+          "25_5": "25.5°C",
+          "26_0": "26.0°C",
+          "26_5": "26.5°C",
+          "27_0": "27.0°C",
+          "27_5": "27.5°C",
+          "28_0": "28.0°C",
+          "28_5": "28.5°C",
+          "29_0": "29.0°C",
+          "29_5": "29.5°C",
+          "30_0": "30.0°C",
+          "hi": "CAO NHẤT"
+        }
+      },
+      "rcctemperaturefahrenheit": {
+        "name": "Từ xa (❄|☀): Nhiệt độ",
+        "state": {
+          "lo": "THẤP NHẤT",
+          "16_0": "60.8°F",
+          "16_5": "61.7°F",
+          "17_0": "62.6°F",
+          "17_5": "63.5°F",
+          "18_0": "64.4°F",
+          "18_5": "65.3°F",
+          "19_0": "66.2°F",
+          "19_5": "67.1°F",
+          "20_0": "68.0°F",
+          "20_5": "68.9°F",
+          "21_0": "69.8°F",
+          "21_5": "70.7°F",
+          "22_0": "71.6°F",
+          "22_5": "72.5°F",
+          "23_0": "73.4°F",
+          "23_5": "74.3°F",
+          "24_0": "75.2°F",
+          "24_5": "76.1°F",
+          "25_0": "77.0°F",
+          "25_5": "77.9°F",
+          "26_0": "78.8°F",
+          "26_5": "79.7°F",
+          "27_0": "80.6°F",
+          "27_5": "81.5°F",
+          "28_0": "82.4°F",
+          "28_5": "83.3°F",
+          "29_0": "84.2°F",
+          "29_5": "85.1°F",
+          "30_0": "86.0°F",
+          "hi": "CAO NHẤT"
+        }
+      },
+      "rccseatrearleft": {
+        "name": "Từ xa (❄|☀): Ghế sau trái",
+        "state": {
+          "off": "Tắt",
+          "cooled1": "Làm mát 1",
+          "cooled2": "Làm mát 2",
+          "cooled3": "Làm mát 3",
+          "heated1": "Sưởi 1",
+          "heated2": "Sưởi 2",
+          "heated3": "Sưởi 3"
+        }
+      },
+      "rccseatrearright": {
+        "name": "Từ xa (❄|☀): Ghế sau phải",
+        "state": {
+          "off": "Tắt",
+          "cooled1": "Làm mát 1",
+          "cooled2": "Làm mát 2",
+          "cooled3": "Làm mát 3",
+          "heated1": "Sưởi 1",
+          "heated2": "Sưởi 2",
+          "heated3": "Sưởi 3"
+        }
+      },
+      "rccseatfrontleft": {
+        "name": "Từ xa (❄|☀): Ghế trước trái",
+        "state": {
+          "off": "Tắt",
+          "cooled1": "Làm mát 1",
+          "cooled2": "Làm mát 2",
+          "cooled3": "Làm mát 3",
+          "heated1": "Sưởi 1",
+          "heated2": "Sưởi 2",
+          "heated3": "Sưởi 3"
+        }
+      },
+      "rccseatfrontright": {
+        "name": "Từ xa (❄|☀): Ghế trước phải",
+        "state": {
+          "off": "Tắt",
+          "cooled1": "Làm mát 1",
+          "cooled2": "Làm mát 2",
+          "cooled3": "Làm mát 3",
+          "heated1": "Sưởi 1",
+          "heated2": "Sưởi 2",
+          "heated3": "Sưởi 3"
+        }
+      },
+      "elvehtargetcharge": {
+        "name": "Mức sạc mục tiêu",
+        "state": {
+          "50": "50%",
+          "60": "60%",
+          "70": "70%",
+          "80": "80%",
+          "85": "85%",
+          "90": "90%",
+          "95": "95%",
+          "100": "100%"
+        }
+      },
+      "elvehtargetchargealt1": {
+        "name": "Mức sạc mục tiêu [địa điểm phụ 1]",
+        "state": {
+          "50": "50%",
+          "60": "60%",
+          "70": "70%",
+          "80": "80%",
+          "85": "85%",
+          "90": "90%",
+          "95": "95%",
+          "100": "100%"
+        }
+      },
+      "elvehtargetchargealt2": {
+        "name": "Mức sạc mục tiêu [địa điểm phụ 2]",
+        "state": {
+          "50": "50%",
+          "60": "60%",
+          "70": "70%",
+          "80": "80%",
+          "85": "85%",
+          "90": "90%",
+          "95": "95%",
+          "100": "100%"
+        }
+      },
+      "globaltargetsoc": {
+        "name": "Chung: Mức sạc mục tiêu",
+        "state": {
+          "50": "50%",
+          "60": "60%",
+          "70": "70%",
+          "80": "80%",
+          "85": "85%",
+          "90": "90%",
+          "95": "95%",
+          "100": "100%"
+        }
+      },
+      "globaldcpowerlimit": {
+        "name": "Giới hạn công suất sạc DC"
+      }
+    }
+  }
+}
