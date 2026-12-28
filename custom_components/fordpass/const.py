@@ -22,7 +22,7 @@ UPDATE_INTERVAL_DEFAULT: Final = 290 # it looks like that the default auto-acces
 BRAND_OPTIONS = ["ford", "lincoln"]
 
 DEFAULT_REGION_FORD: Final = "rest_of_world"
-REGION_OPTIONS_FORD: Final = ["fra", "deu", "dnk", "ita", "nld", "esp", "nor", "pol", "gbr", "prt", "rest_of_europe", "aus", "nzl", "zaf", "bra", "arg", "can", "mex", "usa", "rest_of_world"]
+REGION_OPTIONS_FORD: Final = ["fra", "deu", "dnk", "ita", "nld", "esp", "nor", "pol", "gbr", "prt", "rest_of_europe", "aus", "nzl", "zaf", "vnm", "bra", "arg", "can", "mex", "usa", "rest_of_world"]
 
 REGION_OPTIONS_LINCOLN: Final = ["lincoln_usa"]
 DEFAULT_REGION_LINCOLN: Final = "lincoln_usa"
@@ -195,6 +195,15 @@ REGIONS: Final = {
         "countrycode": "ZAF"
     },
 
+    # NEED a Ford account registered in Vietnam (login with mobile number) - the vi-VN login page is
+    # essential: with the en-US login page the garage response of the backend is just empty
+    "vnm": {
+        "app_id": REGION_APP_IDS["asia_pacific"],
+        "locale": "vi-VN",
+        "login_url": "https://login.ford.com",
+        "countrycode": "VNM"
+    },
+
     # we use the 'usa' as the default region...,
     "rest_of_world": {
         "app_id": REGION_APP_IDS["north_america"],
@@ -230,6 +239,7 @@ TRANSLATIONS: Final = {
         "aus": "Australien",
         "nzl": "Neuseeland",
         "zaf": "Südafrika",
+        "vnm": "Vietnam",
         "can": "Kanada",
         "mex": "Mexiko",
         "usa": "Die Vereinigten Staaten von Amerika",
@@ -258,6 +268,7 @@ TRANSLATIONS: Final = {
         "aus": "Australia",
         "nzl": "New Zealand",
         "zaf": "South Africa",
+        "vnm": "Vietnam",
         "can": "Canada",
         "mex": "Mexico",
         "usa": "The United States of America",
@@ -286,6 +297,7 @@ TRANSLATIONS: Final = {
         "aus": "Australië",
         "nzl": "Nieuw-Zeeland",
         "zaf": "Zuid-Afrika",
+        "vnm": "Vietnam",
         "can": "Canada",
         "mex": "Mexico",
         "usa": "Verenigde Staten van Amerika",

@@ -16,6 +16,7 @@
                 "aus": "Australien [kräver ett 'ford.com.au/ford.co.nz'-konto]",
                 "nzl": "Nya Zeeland [kräver ett 'ford.co.nz/ford.com.au'-konto]",
                 "zaf": "Sydafrika [kräver ett 'ford.co.za'-konto]",
+                "vnm": "Vietnam [kräver ett Ford-konto med ett vietnamesiskt mobilnummer]",
                 "can": "Kanada",
                 "mex": "Mexiko",
                 "usa": "USA",

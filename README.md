@@ -152,6 +152,8 @@ There is another Home Assistant integration for Ford Vehicles called [ha-fordcon
 >
 > While for some countries there is a cross-region support in place (like for European countries and North America), there are other regions where an account registered in a specific country __can't__ be used in another region. E.g. an Ford account registered with the Ford domain in Australia (ford.com.au) can not be used with the USA domain (ford.com).
 >
+> For vehicles registered in **Vietnam** select the region _Vietnam_ and use your mobile number in the format `+84...` (without the initial 0) as username. Ford accounts in Vietnam have their own login page - with 'Rest of the World' the login works, but no vehicle will be found.
+>
 > So if your country is not listed in the integration, and you follow the recommendation to register a sperate account to be used with the integration, then [__register this second account at the ford.com domain__](https://www.ford.com/#$userCreateAccount), since this ensures that you can use the Integration with the 'Rest of the World' Region setting.
 
 ### Step 3. The hard part — the **Token Setup**
