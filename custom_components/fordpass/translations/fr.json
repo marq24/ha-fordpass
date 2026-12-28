@@ -2,7 +2,7 @@
     "selector": {
         "region": {
             "options": {
-                "aaa": "------ VÉHICULES FORD ------",
+                "aaa": "------ FORD Vehicles ------",
                 "deu": "Allemagne",
                 "dnk": "Danemark",
                 "fra": "France",
@@ -23,7 +23,7 @@
                 "arg": "Argentine [nécessite un compte 'ford.com.ar/ford.com.br']",
                 "rest_of_europe": "Autres pays européens",
                 "rest_of_world": "Reste du monde",
-                "zzz": "------ VÉHICULES LINCOLN ------",
+                "zzz": "------ LINCOLN Vehicles ------",
                 "lincoln_usa": "États-Unis d'Amérique"
             }
         },

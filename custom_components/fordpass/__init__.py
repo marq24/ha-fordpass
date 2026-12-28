@@ -78,6 +78,10 @@ class NonNullDict(dict):
         val = super().get(key, default)
         return default if val is None else val
 
+@staticmethod
+def get_trans_value(lang_map:dict, key):
+    return lang_map[key] if key in lang_map else TRANSLATIONS["en"][key]
+
 async def async_setup(hass: HomeAssistant, config: dict):
     """Set up the FordPass component."""
     # hass.data.setdefault(DOMAIN, {})
@@ -194,7 +198,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     if user_garage_data is None or len(user_garage_data) == 0:
         _LOGGER.warning(f"Could not get any garage data for user: {user}/{region_key} - so we can't continue with the init sequence")
         await coordinator._check_for_reauth()
-        raise ConfigEntryNotReady(lang_map["coord_null_data"])
+        raise ConfigEntryNotReady(get_trans_value(lang_map, "coord_null_data"))
 
     # We have successfully requested the garage data for the user (with all available vehicles)
     vehicle_is_active = False
@@ -211,21 +215,21 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             break
 
     if not vehicle_is_active:
-        raise ConfigEntryNotReady(lang_map["coord_no_vehicle_data"])
+        raise ConfigEntryNotReady(get_trans_value(lang_map, "coord_no_vehicle_data"))
 
     if not user_authorized:
-        raise ConfigEntryNotReady(f"{lang_map["coord_user_not_authorized"]} {user_auth_status}")
+        raise ConfigEntryNotReady(f"{get_trans_value(lang_map, "coord_user_not_authorized")} {user_auth_status}")
 
     # so VIN is still available in our initial garage data... so we should start the websocket connection...
     # and once that is established, we do the rest!
     try:
         if not await coordinator.start_websocket_and_wait_for_first_data(is_integration_init=True):
             _LOGGER.warning(f"The coordinator.start_websocket_and_wait_for_first_data() as returned FALSE")
-            raise ConfigEntryNotReady(lang_map["coord_no_vehicle_data"])
+            raise ConfigEntryNotReady(get_trans_value(lang_map, "coord_no_vehicle_data"))
 
     except BaseException as exc:
         _LOGGER.error(f"Error starting websocket connection: {type(exc).__name__} - {exc}")
-        raise ConfigEntryNotReady(lang_map["websocket_start_failed"])
+        raise ConfigEntryNotReady(get_trans_value(lang_map, "websocket_start_failed"))
 
     # init our vehicle and the supported features...
     await coordinator.read_config_on_startup(hass)
@@ -1183,15 +1187,6 @@ class FordPassDataUpdateCoordinator(DataUpdateCoordinator):
                 "model": f"{a_wallbox_obj.get("model", "unknown-model")}",
                 "manufacturer": MANUFACTURER_LINCOLN if self._is_brand_lincoln else MANUFACTURER_FORD
             }
-        # else:
-        #     a_config_entry = self._config_entry
-        #     name = a_config_entry.data.get(CONF_USERNAME, "unknown_user")
-        #     region = a_config_entry.data.get(CONF_REGION, DEFAULT_REGION_FORD)
-        #     return {
-        #         "identifiers": {(DOMAIN, f"{name}µ@µ{region}")},
-        #         "name": f"{self.lang_map.get("account", "Account")}: {name} [{self.lang_map.get(region, "Unknown")}]",
-        #         "manufacturer": MANUFACTURER_LINCOLN if self._is_brand_lincoln else MANUFACTURER_FORD
-        #     }
 
 
 class FordPassEntity(CustomFriendlyNameEntity):

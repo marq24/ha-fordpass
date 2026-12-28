@@ -22,7 +22,7 @@ UPDATE_INTERVAL_DEFAULT: Final = 290 # it looks like that the default auto-acces
 BRAND_OPTIONS = ["ford", "lincoln"]
 
 DEFAULT_REGION_FORD: Final = "rest_of_world"
-REGION_OPTIONS_FORD: Final = ["fra", "deu", "dnk", "ita", "nld", "esp", "nor", "pol", "gbr", "prt", "rest_of_europe", "aus", "nzl", "zaf", "bra", "arg", "can", "mex", "usa", "rest_of_world"]
+REGION_OPTIONS_FORD: Final = ["fra", "deu", "dnk", "ita", "nld", "esp", "nor", "pol", "gbr", "prt", "rest_of_europe", "aus", "nzl", "vnm", "zaf", "bra", "arg", "can", "mex", "usa", "rest_of_world"]
 
 REGION_OPTIONS_LINCOLN: Final = ["lincoln_usa"]
 DEFAULT_REGION_LINCOLN: Final = "lincoln_usa"
@@ -186,7 +186,13 @@ REGIONS: Final = {
         "login_url": "https://login.ford.com",
         "countrycode": "NZL"
     },
-
+    # NEED a Ford account registered in Vietnam (login with mobile number)
+    "vnm": {
+        "app_id": REGION_APP_IDS["asia_pacific"],
+        "locale": "vi-VN",
+        "login_url": "https://login.ford.com",
+        "countrycode": "VNM"
+    },
     # NEED AN www.ford.co.za registered account!!!
     "zaf": {
         "app_id": REGION_APP_IDS["africa"],
@@ -217,87 +223,27 @@ for a_key in LEGACY_REGION_KEYS:
 
 TRANSLATIONS: Final = {
     "de":{
-        "account": "Konto",
-        "deu": "Deutschland",
-        "fra": "Frankreich",
-        "nld": "Niederlande",
-        "ita": "Italien",
-        "esp": "Spanien",
-        "nor": "Norwegen",
-        "pol": "Polen",
-        "prt": "Portugal",
-        "gbr": "Vereinigtes Königreich Großbritannien und Irland",
-        "aus": "Australien",
-        "nzl": "Neuseeland",
-        "zaf": "Südafrika",
-        "can": "Kanada",
-        "mex": "Mexiko",
-        "usa": "Die Vereinigten Staaten von Amerika",
-        "bra": "Brasilien",
-        "arg": "Argentinien",
-        "rest_of_europe": "Andere europäische Länder",
-        "rest_of_world": "Rest der Welt",
-        "lincoln_usa": "Vereinigten Staaten von Amerika",
-        "USA": "USA (LEGACY)", "Canada":"Kanada (LEGACY)", "Australia":"Australien (LEGACY)", "UK&Europe":"UK&Europa (LEGACY)", "Netherlands":"Niederlande (LEGACY)",
         "coord_null_data": "Es konnten keine Daten abgerufen werden. Bitte prüfe Dein Home Assistant System Protokoll auf mögliche Fehlermeldungen der Integration.",
         "coord_no_vehicle_data": "Es konnten keine Daten zu Deinem konfigurierten Fahrzeug abgerufen werden. Bitte prüfe Dein Home Assistant System Protokoll auf mögliche Fehlermeldungen der Integration.",
         "coord_user_not_authorized": "Der aktuelle Benutzer ist nicht für dieses Fahrzeug berechtigt:",
         "websocket_start_failed": "Der Websocket konnte innerhalb von einer Minute nicht gestartet werden. Bitte prüfe Dein Home Assistant System Protokoll auf mögliche Fehlermeldungen der Integration."
     },
     "en": {
-        "account": "Account",
-        "deu": "Germany",
-        "fra": "France",
-        "nld": "Netherlands",
-        "ita": "Italy",
-        "esp": "Spain",
-        "nor": "Norway",
-        "pol": "Poland",
-        "prt": "Portugal",
-        "gbr": "United Kingdom of Great Britain and Northern Ireland",
-        "aus": "Australia",
-        "nzl": "New Zealand",
-        "zaf": "South Africa",
-        "can": "Canada",
-        "mex": "Mexico",
-        "usa": "The United States of America",
-        "bra": "Brazil",
-        "arg": "Argentina",
-        "rest_of_europe": "Other European Countries",
-        "rest_of_world": "Rest of the World",
-        "lincoln_usa": "United States of America",
-        "USA": "USA (LEGACY)", "Canada":"Canada (LEGACY)", "Australia":"Australia (LEGACY)", "UK&Europe":"UK&Europe (LEGACY)", "Netherlands":"Netherlands (LEGACY)",
-        "coord_null_data": "Coordinator could not provided any data. Please check your Home Assistant system log for possible error messages.",
+        "coord_null_data": "Coordinator could not provide any data. Please check your Home Assistant system log for possible error messages.",
         "coord_no_vehicle_data": "Coordinator could not fetch essential information from your configured vehicle. Please check your Home Assistant system log for possible error messages.",
         "coord_user_not_authorized": "The current user is not authorized for the vehicle:",
         "websocket_start_failed": "The Websocket could not be started within one minute. Please check your Home Assistant system log for possible error messages."
     },
     "nl": {
-        "account": "Account",
-        "deu": "Duitsland",
-        "fra": "Frankrijk",
-        "nld": "Nederland",
-        "ita": "Italië",
-        "esp": "Spanje",
-        "nor": "Noorwegen",
-        "pol": "Polen",
-        "prt": "Portugal",
-        "gbr": "Verenigd Koninkrijk Groot-Brittannië en Noord-Ierland",
-        "aus": "Australië",
-        "nzl": "Nieuw-Zeeland",
-        "zaf": "Zuid-Afrika",
-        "can": "Canada",
-        "mex": "Mexico",
-        "usa": "Verenigde Staten van Amerika",
-        "bra": "Brazilië",
-        "arg": "Argentinië",
-        "rest_of_europe": "Overige Europese landen",
-        "rest_of_world": "Rest van de wereld",
-        "lincoln_usa": "Verenigde Staten van Amerika",
-        "USA": "USA (LEGACY)", "Canada":"Canada (LEGACY)", "Australia":"Australië (LEGACY)", "UK&Europe":"UK&Europa (LEGACY)", "Netherlands":"Nederland (LEGACY)",
         "coord_null_data": "Coördinator kon geen gegevens leveren. Controleer uw Home Assistant-systeemlogboek op mogelijke foutmeldingen.",
         "coord_no_vehicle_data": "Coördinator kon essentiële informatie van uw geconfigureerde voertuig niet ophalen. Controleer uw Home Assistant-systeemlogboek op mogelijke foutmeldingen.",
         "coord_user_not_authorized": "De huidige gebruiker is niet gemachtigd voor het voertuig:",
         "websocket_start_failed": "De Websocket kon niet worden gestart binnen een minuut. Controleer uw Home Assistant-systeemlogboek op mogelijke foutmeldingen."
+    },
+    "vi": {
+        "coord_null_data": "Bộ điều phối không trả về dữ liệu. Vui lòng kiểm tra nhật ký hệ thống của Home Assistant để xem thông báo lỗi (nếu có).",
+        "coord_no_vehicle_data": "Bộ điều phối không thể lấy thông tin cần thiết từ xe đã cấu hình. Vui lòng kiểm tra nhật ký hệ thống của Home Assistant để xem thông báo lỗi (nếu có).",
+        "coord_user_not_authorized": "Người dùng hiện tại không có quyền truy cập xe:",
+        "websocket_start_failed": "Không thể khởi động WebSocket trong vòng một phút. Vui lòng kiểm tra nhật ký hệ thống của Home Assistant để xem thông báo lỗi (nếu có)."
     }
 }
