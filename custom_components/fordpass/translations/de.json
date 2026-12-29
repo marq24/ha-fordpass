@@ -15,6 +15,7 @@
                 "gbr": "Vereinigtes Königreich Großbritannien und Irland",
                 "aus": "Australien [benötigt einen 'ford.com.au/ford.co.nz' Konto]",
                 "nzl": "Neuseeland [benötigt einen 'ford.co.nz/ford.com.au' Konto]",
+                "vnm": "Vietnam [benötigt ein Ford Konto über eine vietnamesische Mobiltelefonnummer]",
                 "zaf": "Südafrika [benötigt einen 'ford.co.za' Konto]",
                 "can": "Kanada",
                 "mex": "Mexiko",
@@ -195,6 +196,10 @@
         }
     },
     "services": {
+
+
+
+
         "refresh_status": {
             "name": "Fahrzeugstatus aktualisieren",
             "description": "Aktualisiert den Status und die Entitäten des Fahrzeugs. Der Vorgang kann bis zu 5 Minuten dauern."
