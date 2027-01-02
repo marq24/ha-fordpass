@@ -196,10 +196,6 @@
         }
     },
     "services": {
-
-
-
-
         "refresh_status": {
             "name": "Fahrzeugstatus aktualisieren",
             "description": "Aktualisiert den Status und die Entitäten des Fahrzeugs. Der Vorgang kann bis zu 5 Minuten dauern."
@@ -333,7 +329,7 @@
             },
             "doorlock":                 {"name": "Verriegelung",
                 "state": {
-                    "LOCKED":       "verschossen",
+                    "LOCKED":       "verschlossen",
                     "PARTLY_LOCKED":"teils verschlossen",
                     "UNLOCKED":     "offen"
                 }
